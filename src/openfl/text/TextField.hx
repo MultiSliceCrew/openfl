@@ -3514,15 +3514,16 @@ class TextField extends InteractiveObject
 			case V:
 				if (#if mac modifier.metaKey #else modifier.ctrlKey && !modifier.altKey #end)
 				{
-					if (Clipboard.text != null)
+					var clipboardText = Clipboard.text;
+					if (clipboardText != null)
 					{
-						var te = new TextEvent(TextEvent.TEXT_INPUT, true, true, Clipboard.text);
+						var te = new TextEvent(TextEvent.TEXT_INPUT, true, true, clipboardText);
 
 						dispatchEvent(te);
 
 						if (!te.isDefaultPrevented())
 						{
-							__replaceSelectedText(Clipboard.text, true);
+							__replaceSelectedText(clipboardText, true);
 
 							#if openfl_pool_events
 							var changeEvent = Event.__pool.get();
