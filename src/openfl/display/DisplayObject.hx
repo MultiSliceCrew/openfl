@@ -1418,6 +1418,11 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 
 				__tempStack.release(stack);
 			}
+
+			if (event.__isCanceled)
+			{
+				return true;
+			}
 		}
 
 		event.eventPhase = AT_TARGET;
