@@ -2941,7 +2941,7 @@ class Stage extends DisplayObjectContainer implements IModule
 
 			var dropTarget:DisplayObject = null;
 
-			if (__mouseOverTarget == __dragObject)
+			if (__dragObject.contains(__mouseOverTarget))
 			{
 				var cacheMouseEnabled = __dragObject.mouseEnabled;
 				var cacheMouseChildren = __dragObject.mouseChildren;
