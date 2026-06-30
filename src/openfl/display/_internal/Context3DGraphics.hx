@@ -819,6 +819,15 @@ class Context3DGraphics
 						return cacheCompatibility(false);
 					}
 
+				case LINE_STYLE:
+					var c = data.readLineStyle();
+					if (c.thickness != null)
+					{
+						data.destroy();
+						return false;
+					}
+					data.skip(type);
+
 				case END_FILL:
 					if (!flushLinePathCompatibility())
 					{
