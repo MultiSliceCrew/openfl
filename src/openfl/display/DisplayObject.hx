@@ -1976,6 +1976,12 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 
 	@:noCompletion private function get_loaderInfo():LoaderInfo
 	{
+		// the content a Loader loaded keeps its own, on the display list or not
+		if (__loaderInfo != null)
+		{
+			return __loaderInfo;
+		}
+
 		if (stage != null)
 		{
 			return Lib.current.__loaderInfo;
