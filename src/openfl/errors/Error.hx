@@ -79,24 +79,19 @@ class Error extends haxe.Exception
 	**/
 	public function getStackTrace():String
 	{
-		return CallStack.toString(CallStack.exceptionStack());
+		// as in Flash, the error itself first, then the stack, which a release build may not have
+		return toString() + CallStack.toString(CallStack.exceptionStack());
 	}
 
 	/**
-		Returns the string "Error" by default or the value contained in the `Error.message`
-		property, if defined.
+		Returns the error's name, "Error" by default, followed by its message if it has one,
+		as in "Error: message".
 
-		@returns	The error message.
+		@returns	The error's name and message.
 	**/
 	public override function toString():String
 	{
-		if (message != null)
-		{
-			return message;
-		}
-		else
-		{
-			return DEFAULT_TO_STRING;
-		}
+		var text = name != null ? name : DEFAULT_TO_STRING;
+		return message != null && message != "" ? text + ": " + message : text;
 	}
 }
