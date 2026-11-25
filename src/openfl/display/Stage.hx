@@ -647,6 +647,8 @@ class Stage extends DisplayObjectContainer implements IModule
 	**/
 	public var softKeyboardRect:Rectangle;
 
+	public var safeArea(get, never):Rectangle;
+
 	/**
 		A list of Stage3D objects available for displaying 3-dimensional content.
 
@@ -3514,6 +3516,25 @@ class Stage extends DisplayObjectContainer implements IModule
 	@:noCompletion private function set_autoOrients(value:Bool):Bool
 	{
 		return false;
+	}
+
+	@:noCompletion private function get_safeArea():Rectangle
+	{
+		var area = new Rectangle(0, 0, stageWidth, stageHeight);
+		#if lime
+		if (window != null)
+		{
+			var limeArea = window.safeArea;
+			if (limeArea != null && limeArea.width > 0 && limeArea.height > 0)
+			{
+				var scaleX = window.width > 0 ? stageWidth / window.width : 1;
+				var scaleY = window.height > 0 ? stageHeight / window.height : 1;
+				area.setTo(limeArea.x * scaleX, limeArea.y * scaleY, limeArea.width * scaleX, limeArea.height * scaleY);
+				area = area.intersection(new Rectangle(0, 0, stageWidth, stageHeight));
+			}
+		}
+		#end
+		return area;
 	}
 
 	@:noCompletion private function get_color():Null<Int>
