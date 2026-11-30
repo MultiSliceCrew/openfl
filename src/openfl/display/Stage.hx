@@ -1729,6 +1729,8 @@ class Stage extends DisplayObjectContainer implements IModule
 		window.onRenderContextRestored.add(__onLimeRenderContextRestored);
 		window.onResize.add(__onLimeWindowResize.bind(window));
 		window.onRestore.add(__onLimeWindowRestore.bind(window));
+		var safeAreaEvent:Dynamic = Reflect.field(window, "onSafeAreaChange");
+		if (safeAreaEvent != null) safeAreaEvent.add(__onLimeWindowSafeAreaChange.bind(window));
 		window.onTextEdit.add(__onLimeTextEdit.bind(window));
 		window.onTextInput.add(__onLimeTextInput.bind(window));
 
@@ -2448,6 +2450,13 @@ class Stage extends DisplayObjectContainer implements IModule
 			__displayState = NORMAL;
 			__dispatchEvent(new FullScreenEvent(FullScreenEvent.FULL_SCREEN, false, false, false, true));
 		}
+	}
+
+	@:noCompletion private function __onLimeWindowSafeAreaChange(window:Window, area:Dynamic):Void
+	{
+		if (this.window == null || this.window != window) return;
+
+		__dispatchEvent(new Event(Event.SAFE_AREA_CHANGE));
 	}
 
 	@:noCompletion private function __onLimeWindowRestore(window:Window):Void

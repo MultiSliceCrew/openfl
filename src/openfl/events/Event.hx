@@ -531,6 +531,8 @@ class Event
 	**/
 	public static inline var RESIZE:EventType<Event> = "resize";
 
+	public static inline var SAFE_AREA_CHANGE:EventType<Event> = "safeAreaChange";
+
 	/**
 		The `Event.SCROLL` constant defines the value of the `type` property
 		of a `scroll` event object.
