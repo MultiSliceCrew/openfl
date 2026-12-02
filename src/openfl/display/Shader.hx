@@ -548,14 +548,16 @@ class Shader
 	 */
 	@:noCompletion private function __needsGLES3Source(fragmentSource:String):Bool
 	{
-		#if js
-		if (__glVersion == "100" && __context.__context.version == "2") return true;
-		#end
-		if (__context.__context.type != OPENGLES) return false;
-		if (OpenGLRenderer.__drawBuffersEXT == true) return false;
-		if (Std.parseFloat(__context.__context.version) < 3) return false;
+		if (__glVersion != "100") return false;
 
-		return ~/gl_FragData\s*\[\s*[0-9]/.match(fragmentSource);
+		var context = __context.__context;
+
+		if (context.type == WEBGL) return context.version == "2";
+		if (context.type != OPENGLES) return false;
+		if (OpenGLRenderer.__drawBuffersEXT == true) return false;
+		if (Std.parseFloat(context.version) < 3) return false;
+
+		return ~/gl_FragData\s*\[\s*[1-9]/.match(fragmentSource);
 	}
 
 	@:noCompletion private function __convertGLES3Source(source:String, isFragment:Bool):String
