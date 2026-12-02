@@ -333,6 +333,10 @@ class Shader
 		}
 	}
 
+	public static var onCompileError:Shader->String->String->Bool = null;
+
+	public static var lastCompileError(default, null):String = null;
+
 	@:noCompletion private function __createGLShader(source:String, type:Int):GLShader
 	{
 		var gl = __context.gl;
@@ -410,7 +414,12 @@ class Shader
 		if (failingLine != null) message = '\nFailed to simplify log:"$failingLine"\n$infoLog\n$source';
 
 		var typeName = (type == __context.gl.VERTEX_SHADER) ? "vertex" : "fragment";
-		if (isError) Log.error('Error compiling $typeName shader $message');
+		if (isError)
+		{
+			lastCompileError = 'Error compiling $typeName shader $message';
+			if (onCompileError != null && onCompileError(this, typeName, lastCompileError)) return;
+			Log.error(lastCompileError);
+		}
 		else
 			Log.debug('Info compiling $typeName shader $message');
 	}
@@ -438,11 +447,19 @@ class Shader
 		gl.attachShader(program, fragmentShader);
 		gl.linkProgram(program);
 
-		if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
+		var linked = gl.getProgramParameter(program, gl.LINK_STATUS) != 0;
+
+		gl.detachShader(program, vertexShader);
+		gl.detachShader(program, fragmentShader);
+		gl.deleteShader(vertexShader);
+		gl.deleteShader(fragmentShader);
+
+		if (!linked)
 		{
 			var message = "Unable to initialize the shader program";
 			message += "\n" + gl.getProgramInfoLog(program);
-			Log.error(message);
+			lastCompileError = message;
+			if (onCompileError == null || !onCompileError(this, "program", message)) Log.error(message);
 		}
 
 		return program;
