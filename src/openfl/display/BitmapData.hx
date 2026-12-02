@@ -1151,6 +1151,23 @@ class BitmapData implements IBitmapDrawable
 
 		@see [Compressing bitmap data](https://books.openfl.org/openfl-developers-guide/working-with-bitmaps/compressing-bitmap-data.html)
 	**/
+	public function encodePNG(rect:Rectangle = null, fastCompression:Bool = false):ByteArray
+	{
+		return encode(rect != null ? rect : this.rect, new PNGEncoderOptions(fastCompression));
+	}
+
+	public function encodeJPEG(quality:Int = 80, rect:Rectangle = null):ByteArray
+	{
+		return encode(rect != null ? rect : this.rect, new JPEGEncoderOptions(quality));
+	}
+
+	public var memorySize(get, never):Int;
+
+	@:noCompletion private function get_memorySize():Int
+	{
+		return width * height * 4;
+	}
+
 	public function encode(rect:Rectangle, compressor:Object, byteArray:ByteArray = null):ByteArray
 	{
 		if (!readable || rect == null) return byteArray = null;
