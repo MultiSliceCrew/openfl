@@ -778,14 +778,11 @@ import lime.ui.KeyCode;
 			case KeyCode.RIGHT_ALT: Keyboard.ALTERNATE;
 			case KeyCode.RIGHT_META: Keyboard.COMMAND;
 			// case KeyCode.MODE: 0x40000101;
-			case KeyCode.AUDIO_NEXT: 0xB0; // VK_MEDIA_NEXT_TRACK
-			case KeyCode.AUDIO_PREVIOUS: 0xB1; // VK_MEDIA_PREV_TRACK
-			case KeyCode.AUDIO_STOP: 0xB2; // VK_MEDIA_STOP
-			case KeyCode.AUDIO_PLAY: 0xB3; // VK_MEDIA_PLAY_PAUSE
-			case KeyCode.AUDIO_MUTE: 0xAD; // VK_VOLUME_MUTE
+			case KeyCode.MEDIA_NEXT_TRACK: 0xB0; // VK_MEDIA_NEXT_TRACK
+			case KeyCode.MEDIA_PREVIOUS_TRACK: 0xB1; // VK_MEDIA_PREV_TRACK
+			case KeyCode.MEDIA_STOP: 0xB2; // VK_MEDIA_STOP
+			case KeyCode.MEDIA_PLAY_PAUSE: 0xB3; // VK_MEDIA_PLAY_PAUSE
 			case KeyCode.MEDIA_SELECT: 0xB5; // VK_LAUNCH_MEDIA_SELECT
-			case KeyCode.WWW: 0xAC; // VK_BROWSER_HOME (closest)
-			case KeyCode.MAIL: 0xB4; // VK_LAUNCH_MAIL
 			// case KeyCode.CALCULATOR: 0x4000010A;
 			// case KeyCode.COMPUTER: 0x4000010B;
 			case KeyCode.APP_CONTROL_SEARCH: 0xAA; // VK_BROWSER_SEARCH

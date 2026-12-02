@@ -273,7 +273,7 @@ class TextEngine
 		textBounds.setTo(Math.max(x - 2, 0), Math.max(y - 2, 0), Math.min(textWidth + 4, bounds.width), Math.min(textHeight + 4, bounds.height));
 	}
 
-	@:noCompletion private static function getDefaultFont(name:String, bold:Bool, italic:Bool):Font
+	@:noCompletion private static function initializeDefaultFonts():Void
 	{
 		if (__defaultFonts == null)
 		{
@@ -460,6 +460,11 @@ class TextEngine
 			#end
 			#end
 		}
+	}
+
+	@:noCompletion private static function getDefaultFont(name:String, bold:Bool, italic:Bool):Font
+	{
+		initializeDefaultFonts();
 
 		var fontSet = __defaultFonts.get(name);
 		if (fontSet == null) return null;
