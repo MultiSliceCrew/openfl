@@ -141,6 +141,7 @@ import openfl.utils.ByteArray;
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.Shader)
 @:access(openfl.display.Stage)
+@:access(openfl.display.RenderStats)
 @:access(openfl.display.Stage3D)
 @:access(openfl.geom.Point)
 @:access(openfl.geom.Rectangle)
@@ -1327,6 +1328,7 @@ import openfl.utils.ByteArray;
 
 		if (__state.renderToTexture == null) __backBufferDirty = true;
 
+		openfl.display.RenderStats.__countDraw(count);
 		gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, firstIndex * 2);
 	}
 
@@ -2276,6 +2278,7 @@ import openfl.utils.ByteArray;
 
 		if (__state.renderToTexture == null) __backBufferDirty = true;
 
+		openfl.display.RenderStats.__countDraw(count);
 		gl.drawArrays(gl.TRIANGLES, firstIndex, count);
 	}
 

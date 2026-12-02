@@ -168,6 +168,7 @@ typedef Element = Dynamic;
 	@event stageVideoAvailability Dispatched by the Stage object when the state
 								  of the stageVideos property changes.
 **/
+@:access(openfl.display.RenderStats)
 @:access(openfl.display3D.Context3D)
 @:access(openfl.display.DisplayObjectRenderer)
 @:access(openfl.display.LoaderInfo)
@@ -2101,6 +2102,8 @@ class Stage extends DisplayObjectContainer implements IModule
 
 		__rendering = true;
 
+		RenderStats.__beginFrame();
+
 		#if gl_stats
 		Context3DStats.resetDrawCalls();
 		#end
@@ -2153,6 +2156,7 @@ class Stage extends DisplayObjectContainer implements IModule
 		__deltaTime = 0.0;
 
 		var cancelled = __render(context);
+		RenderStats.__endFrame();
 		if (cancelled)
 		{
 			window.onRender.cancel();
