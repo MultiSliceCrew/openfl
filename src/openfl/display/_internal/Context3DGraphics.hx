@@ -29,12 +29,7 @@ import openfl.display._internal.stats.DrawCallContext;
 @SuppressWarnings("checkstyle:FieldDocComment")
 class Context3DGraphics
 {
-	@:noCompletion private static var blankBitmapData = new BitmapData(1, 1, false, 0);
-
-	public static inline function getBlankBitmapData():BitmapData
-	{
-		return blankBitmapData;
-	}
+	public static var blankBitmapData:BitmapData = new BitmapData(1, 1, false, 0);
 
 	@:noCompletion private static var maskRender:Bool;
 	@:noCompletion private static var tempColorTransform = new ColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
@@ -909,7 +904,7 @@ class Context3DGraphics
 			var width = graphics.__width;
 			var height = graphics.__height;
 
-			if (bounds != null && width >= 1 && height >= 1)
+			if (bounds != null && width > 0 && height > 0)
 			{
 				if (graphics.__hardwareDirty
 					|| (graphics.__quadBuffer == null && graphics.__vertexBuffer == null && graphics.__vertexBufferUVT == null))
@@ -931,8 +926,7 @@ class Context3DGraphics
 				var context = renderer.__context3D;
 				var gl = context.gl;
 
-				var matrix = Matrix.__pool.get();
-
+				var matrix:Matrix = null;
 				var shaderBuffer:ShaderBuffer = null;
 				var bitmap:BitmapData = null;
 				var bitmapMatrix:Matrix = null;
@@ -984,9 +978,9 @@ class Context3DGraphics
 
 							renderer.__setShaderBuffer(shaderBuffer);
 							renderer.applyMatrix(uMatrix);
-							renderer.applyBitmapData(bitmap, false, repeat);
-							renderer.applyAlpha(1);
-							renderer.applyColorTransform(null);
+							renderer.applyBitmapData(bitmap, smooth, repeat);
+							renderer.applyAlpha(graphics.__owner.__worldAlpha);
+							renderer.applyColorTransform(graphics.__owner.__worldColorTransform);
 							renderer.__updateShaderBuffer(shaderBufferOffset);
 						}
 						else if (bitmap != null)
@@ -1004,7 +998,7 @@ class Context3DGraphics
 							shader = maskRender ? renderer.__maskShader : renderer.__initGraphicsShader(null);
 							renderer.setShader(shader);
 							renderer.applyMatrix(uMatrix);
-							renderer.applyBitmapData(blankBitmapData, true, repeat);
+							renderer.applyBitmapData(blankBitmapData, false, false);
 							var color:ARGB = (fill : ARGB);
 							tempColorTransform.__identity();
 							var worldColorTransform = graphics.__owner.__worldColorTransform;
@@ -1116,7 +1110,12 @@ class Context3DGraphics
 
 					graphics.__dirty = false;
 					graphics.__hardwareDirty = false;
-					Matrix.__pool.release(matrix);
+
+					if (matrix != null)
+					{
+						Matrix.__pool.release(matrix);
+					}
+
 					data.destroy();
 					return;
 				}
@@ -1150,10 +1149,7 @@ class Context3DGraphics
 						case BEGIN_FILL:
 							flushBitmapLinePath();
 							var c = data.readBeginFill();
-							var color = Std.int(c.color);
-							var alpha = Std.int(c.alpha * 0xFF);
-
-							fill = (color & 0xFFFFFF) | (alpha << 24);
+							fill = (Std.int(c.color) & 0xFFFFFF) | (Std.int(c.alpha * 0xFF) << 24);
 							shaderBuffer = null;
 							bitmap = null;
 							bitmapMatrix = null;
@@ -1203,7 +1199,7 @@ class Context3DGraphics
 
 									renderer.__setShaderBuffer(shaderBuffer);
 									renderer.applyMatrix(uMatrix);
-									renderer.applyBitmapData(bitmap, false /* ignored */, repeat);
+									renderer.applyBitmapData(bitmap, smooth, repeat);
 									renderer.applyAlpha(graphics.__owner.__worldAlpha);
 									renderer.applyColorTransform(graphics.__owner.__worldColorTransform);
 									// renderer.__updateShaderBuffer ();
@@ -1223,7 +1219,7 @@ class Context3DGraphics
 									shader = maskRender ? renderer.__maskShader : renderer.__initGraphicsShader(null);
 									renderer.setShader(shader);
 									renderer.applyMatrix(uMatrix);
-									renderer.applyBitmapData(blankBitmapData, true, repeat);
+									renderer.applyBitmapData(blankBitmapData, false, false);
 									var color:ARGB = (fill : ARGB);
 									tempColorTransform.__identity();
 									var worldColorTransform = graphics.__owner.__worldColorTransform;
@@ -1334,6 +1330,11 @@ class Context3DGraphics
 									height = (scaledBottom - scaledTop) / graphics.__owner.scaleY;
 								}
 
+								if (matrix == null)
+								{
+									matrix = Matrix.__pool.get();
+								}
+
 								matrix.identity();
 								matrix.scale(width, height);
 								matrix.tx = x;
@@ -1343,7 +1344,7 @@ class Context3DGraphics
 								var shader = maskRender ? renderer.__maskShader : renderer.__initGraphicsShader(null);
 								renderer.setShader(shader);
 								renderer.applyMatrix(renderer.__getMatrix(matrix, AUTO));
-								renderer.applyBitmapData(blankBitmapData, true, repeat);
+								renderer.applyBitmapData(blankBitmapData, false, false);
 								var color:ARGB = (fill : ARGB);
 								tempColorTransform.__identity();
 								var worldColorTransform = graphics.__owner.__worldColorTransform;
@@ -1421,11 +1422,15 @@ class Context3DGraphics
 					}
 				}
 
-				Matrix.__pool.release(matrix);
+				if (matrix != null)
+				{
+					Matrix.__pool.release(matrix);
+				}
 			}
 
 			graphics.__dirty = false;
 		}
+
 		graphics.__hardwareDirty = false;
 	}
 

@@ -58,9 +58,11 @@ import js.html.CanvasRenderingContext2D;
 {
 	@:noCompletion private static var maxTextureHeight:Null<Int> = null;
 	@:noCompletion private static var maxTextureWidth:Null<Int> = null;
+	@:noCompletion private static var shaderBufferPool:ObjectPool<ShaderBuffer> = new ObjectPool<ShaderBuffer>(function() return new ShaderBuffer());
 
 	@:noCompletion private var __bounds:Rectangle;
 	@:noCompletion private var __commands:DrawCommandBuffer;
+	@:noCompletion private var __reader:DrawCommandReader;
 	@:noCompletion private var __bufferCache:Array<Array<BitmapData>>;
 	@:noCompletion private var __bufferFilters:Array<Array<BitmapFilter>>;
 	@:noCompletion private var __bufferNextUpdateTime:Array<Float>;
@@ -81,7 +83,6 @@ import js.html.CanvasRenderingContext2D;
 	@:noCompletion private var __renderHeight:Int;
 	@:noCompletion private var __renderTransform:Matrix;
 	@:noCompletion private var __renderWidth:Int;
-	@:noCompletion private var __shaderBufferPool:ObjectPool<ShaderBuffer>;
 	@:noCompletion private var __softwareDirty:Bool;
 	@:noCompletion private var __strokePadding:Float;
 	@:noCompletion private var __transformDirty:Bool;
@@ -399,13 +400,12 @@ import js.html.CanvasRenderingContext2D;
 	{
 		if (shader != null)
 		{
-			if (__shaderBufferPool == null)
+			if (__usedShaderBuffers == null)
 			{
-				__shaderBufferPool = new ObjectPool<ShaderBuffer>(function() return new ShaderBuffer());
 				__usedShaderBuffers = [];
 			}
 
-			var shaderBuffer = __shaderBufferPool.get();
+			var shaderBuffer = shaderBufferPool.get();
 			__usedShaderBuffers.push(shaderBuffer);
 			shaderBuffer.update(cast shader);
 
@@ -424,7 +424,7 @@ import js.html.CanvasRenderingContext2D;
 		{
 			for (i in 0...__usedShaderBuffers.length)
 			{
-				__shaderBufferPool.release(__usedShaderBuffers[i]);
+				shaderBufferPool.release(__usedShaderBuffers[i]);
 			}
 
 			__usedShaderBuffers.resize(0);
@@ -949,8 +949,8 @@ import js.html.CanvasRenderingContext2D;
 			if (maxY < tileRect.bottom) maxY = tileRect.bottom;
 		}
 
-		__inflateBounds(minX, minY);
-		__inflateBounds(maxX, maxY);
+		__inflateBounds(minX - __strokePadding, minY - __strokePadding);
+		__inflateBounds(maxX + __strokePadding, maxY + __strokePadding);
 
 		__commands.drawQuads(rects, indices, transforms);
 
@@ -1160,8 +1160,8 @@ import js.html.CanvasRenderingContext2D;
 			if (maxY < y) maxY = y;
 		}
 
-		__inflateBounds(minX, minY);
-		__inflateBounds(maxX, maxY);
+		__inflateBounds(minX - __strokePadding, minY - __strokePadding);
+		__inflateBounds(maxX + __strokePadding, maxY + __strokePadding);
 
 		__commands.drawTriangles(vertices, indices, uvtData, culling);
 
@@ -1826,7 +1826,17 @@ import js.html.CanvasRenderingContext2D;
 
 	@:noCompletion private function __readGraphicsData(graphicsData:Vector<IGraphicsData>):Void
 	{
-		var data = new DrawCommandReader(__commands);
+		if (__reader == null)
+		{
+			__reader = new DrawCommandReader(__commands);
+		}
+		else
+		{
+			__reader.buffer = __commands;
+
+			__reader.reset();
+		}
+
 		var path:GraphicsPath = null;
 		var stroke:GraphicsStroke;
 
@@ -1851,41 +1861,41 @@ import js.html.CanvasRenderingContext2D;
 			switch (type)
 			{
 				case CUBIC_CURVE_TO:
-					var c = data.readCubicCurveTo();
+					var c = __reader.readCubicCurveTo();
 					path.cubicCurveTo(c.controlX1, c.controlY1, c.controlX2, c.controlY2, c.anchorX, c.anchorY);
 
 				case CURVE_TO:
-					var c = data.readCurveTo();
+					var c = __reader.readCurveTo();
 					path.curveTo(c.controlX, c.controlY, c.anchorX, c.anchorY);
 
 				case LINE_TO:
-					var c = data.readLineTo();
+					var c = __reader.readLineTo();
 					path.lineTo(c.x, c.y);
 
 				case MOVE_TO:
-					var c = data.readMoveTo();
+					var c = __reader.readMoveTo();
 					path.moveTo(c.x, c.y);
 
 				case DRAW_CIRCLE:
-					var c = data.readDrawCircle();
+					var c = __reader.readDrawCircle();
 					path.__drawCircle(c.x, c.y, c.radius);
 
 				case DRAW_ELLIPSE:
-					var c = data.readDrawEllipse();
+					var c = __reader.readDrawEllipse();
 					path.__drawEllipse(c.x, c.y, c.width, c.height);
 
 				case DRAW_RECT:
-					var c = data.readDrawRect();
+					var c = __reader.readDrawRect();
 					path.__drawRect(c.x, c.y, c.width, c.height);
 
 				case DRAW_ROUND_RECT:
-					var c = data.readDrawRoundRect();
+					var c = __reader.readDrawRoundRect();
 					path.__drawRoundRect(c.x, c.y, c.width, c.height, c.ellipseWidth, c.ellipseHeight != null ? c.ellipseHeight : c.ellipseWidth);
 
 				case LINE_GRADIENT_STYLE:
 					// TODO
 
-					var c = data.readLineGradientStyle();
+					var c = __reader.readLineGradientStyle();
 				// stroke = new GraphicsStroke (c.thickness, c.pixelHinting, c.scaleMode, c.caps, c.joints, c.miterLimit);
 				// stroke.fill = new GraphicsGradientFill (c.type, c.colors, c.alphas, c.ratios, c.matrix, c.spreadMethod, c.interpolationMethod, c.focalPointRatio);
 				// graphicsData.push (stroke);
@@ -1893,39 +1903,39 @@ import js.html.CanvasRenderingContext2D;
 				case LINE_BITMAP_STYLE:
 					// TODO
 
-					var c = data.readLineBitmapStyle();
+					var c = __reader.readLineBitmapStyle();
 					path = null;
 				// stroke = new GraphicsStroke (c.thickness, c.pixelHinting, c.scaleMode, c.caps, c.joints, c.miterLimit);
 				// stroke.fill = new GraphicsBitmapFill (c.bitmap, c.matrix, c.repeat, c.smooth);
 				// graphicsData.push (stroke);
 
 				case LINE_STYLE:
-					var c = data.readLineStyle();
+					var c = __reader.readLineStyle();
 					stroke = new GraphicsStroke(c.thickness, c.pixelHinting, c.scaleMode, c.caps, c.joints, c.miterLimit);
 					stroke.fill = new GraphicsSolidFill(c.color, c.alpha);
 					graphicsData.push(stroke);
 
 				case END_FILL:
-					data.readEndFill();
+					__reader.readEndFill();
 					graphicsData.push(new GraphicsEndFill());
 
 				case BEGIN_BITMAP_FILL:
-					var c = data.readBeginBitmapFill();
+					var c = __reader.readBeginBitmapFill();
 					graphicsData.push(new GraphicsBitmapFill(c.bitmap, c.matrix, c.repeat, c.smooth));
 
 				case BEGIN_FILL:
-					var c = data.readBeginFill();
+					var c = __reader.readBeginFill();
 					graphicsData.push(new GraphicsSolidFill(c.color, c.alpha));
 
 				case BEGIN_GRADIENT_FILL:
-					var c = data.readBeginGradientFill();
+					var c = __reader.readBeginGradientFill();
 					graphicsData.push(new GraphicsGradientFill(c.type, c.colors, c.alphas, c.ratios, c.matrix, c.spreadMethod, c.interpolationMethod,
 						c.focalPointRatio));
 
 				case BEGIN_SHADER_FILL:
 
 				default:
-					data.skip(type);
+					__reader.skip(type);
 			}
 		}
 
@@ -1939,7 +1949,7 @@ import js.html.CanvasRenderingContext2D;
 	{
 		if (__bounds == null || __bounds.width <= 0 || __bounds.height <= 0)
 		{
-			if (__width >= 1 || __height >= 1) __dirty = true;
+			if (__width > 0 || __height > 0) __dirty = true;
 			__width = 0;
 			__height = 0;
 			__renderWidth = 0;
@@ -2010,7 +2020,7 @@ import js.html.CanvasRenderingContext2D;
 
 		if (width < 1 || height < 1)
 		{
-			if (__width >= 1 || __height >= 1) __dirty = true;
+			if (__width > 0 || __height > 0) __dirty = true;
 			__width = 0;
 			__height = 0;
 			__renderWidth = 0;
@@ -2112,31 +2122,8 @@ import js.html.CanvasRenderingContext2D;
 		var tx = x * parentTransform.a + y * parentTransform.c + parentTransform.tx;
 		var ty = x * parentTransform.b + y * parentTransform.d + parentTransform.ty;
 
-		#if openfl_disable_graphics_pixel_snapping
 		__worldTransform.tx = tx;
 		__worldTransform.ty = ty;
-		#else
-		// round the world position for crisp graphics rendering
-		if (pixelRatio > 1.0)
-		{
-			// on HiDPI screens, we can round to the nearest device pixel
-			// instead of the nearest stage pixel because device pixels have
-			// more precision.
-			// rendering will still be crisp, and animations will be smoother.
-			var nativePixelSize = 1 / pixelRatio;
-			__worldTransform.tx = Math.fround(tx / nativePixelSize) * nativePixelSize;
-			__worldTransform.ty = Math.fround(ty / nativePixelSize) * nativePixelSize;
-		}
-		else
-		{
-			__worldTransform.tx = Math.fround(tx);
-			__worldTransform.ty = Math.fround(ty);
-		}
-
-		// Offset the rendering with the subpixel offset removed by Math.round above
-		__renderTransform.tx = __worldTransform.__transformInverseX(tx, ty);
-		__renderTransform.ty = __worldTransform.__transformInverseY(tx, ty);
-		#end
 
 		if (useExactRenderScale && (newWidth != __width || newHeight != __height))
 		{
