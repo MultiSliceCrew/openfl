@@ -272,6 +272,7 @@ import openfl.utils.ByteArray;
 	@:noCompletion private var __enableErrorChecking:Bool;
 	@:noCompletion private var __fragmentConstants:Float32Array;
 	@:noCompletion private var __frontBufferTexture:RectangleTexture;
+	@:noCompletion private var __memoryUsage:Float = 0;
 	@:noCompletion private var __positionScale:Float32Array; // TODO: Better approach?
 	@:noCompletion private var __present:Bool;
 	@:noCompletion private var __programs:Map<String, Program3D>;
@@ -2227,6 +2228,11 @@ import openfl.utils.ByteArray;
 		// }
 	}
 
+	@:noCompletion private function __changeMemoryUsage(delta:Int):Void
+	{
+		__memoryUsage += delta;
+	}
+
 	@:noCompletion private function __dispose():Void
 	{
 		driverInfo += " (Disposed)";
@@ -2955,9 +2961,12 @@ import openfl.utils.ByteArray;
 
 	@:noCompletion private function get_totalGPUMemory():Int
 	{
+		if (__memoryUsage > 0)
+		{
+			return __memoryUsage < 0x7FFFFFFF ? Std.int(__memoryUsage) : 0x7FFFFFFF;
+		}
 		if (__glMemoryCurrentAvailable != -1)
 		{
-			// TODO: Return amount used by this application only
 			var current = gl.getParameter(__glMemoryCurrentAvailable);
 			var total = gl.getParameter(__glMemoryTotalAvailable);
 

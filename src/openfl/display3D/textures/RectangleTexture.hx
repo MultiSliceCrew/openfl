@@ -59,6 +59,7 @@ import openfl.utils.ByteArray;
 			__context.__bindGLTexture2D(__textureID);
 			gl.texImage2D(__textureTarget, 0, __internalFormat, __format, gl.UNSIGNED_BYTE, image.buffer.src);
 			__context.__bindGLTexture2D(null);
+			__setLevelMemory(0, __width * __height * 4);
 			return;
 		}
 		#end
@@ -109,6 +110,7 @@ import openfl.utils.ByteArray;
 		__context.__bindGLTexture2D(__textureID);
 		__uploadTexture2D(__textureTarget, __width, __height, __internalFormat, __format, data);
 		__context.__bindGLTexture2D(null);
+		__setLevelMemory(0, __width * __height * 4);
 	}
 
 	@:noCompletion private override function __setSamplerState(state:SamplerState):Bool

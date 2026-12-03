@@ -34,6 +34,8 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __memoryHeight:Int = -1;
 	@:noCompletion private var __memoryFormat:Int = -1;
 	@:noCompletion private var __memoryInternalFormat:Int = -1;
+	@:noCompletion private var __levelMemory:Array<Int>;
+	@:noCompletion private var __memoryUsage:Int = 0;
 	@:noCompletion private var __width:Int;
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __format:Int;
@@ -131,6 +133,26 @@ class TextureBase extends EventDispatcher
 			gl.deleteRenderbuffer(__glStencilRenderbuffer);
 			__glStencilRenderbuffer = null;
 		}
+
+		if (__memoryUsage != 0)
+		{
+			__context.__changeMemoryUsage(-__memoryUsage);
+			__memoryUsage = 0;
+		}
+		__levelMemory = null;
+	}
+
+	@:noCompletion private function __setLevelMemory(level:Int, bytes:Int, side:Int = 0):Void
+	{
+		if (__levelMemory == null) __levelMemory = [];
+
+		var index = side * 32 + level;
+		var previous = index < __levelMemory.length ? __levelMemory[index] : 0;
+		if (bytes == previous) return;
+
+		__levelMemory[index] = bytes;
+		__memoryUsage += bytes - previous;
+		__context.__changeMemoryUsage(bytes - previous);
 	}
 
 	@:noCompletion private function __getGLFramebuffer(enableDepthAndStencil:Bool, antiAlias:Int, surfaceSelector:Int):GLFramebuffer

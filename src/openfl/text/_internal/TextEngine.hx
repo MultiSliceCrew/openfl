@@ -181,6 +181,10 @@ class TextEngine
 		return new EReg('(${testRegexpParts.join('|')})', "g");
 	}
 
+	#if (lime_cffi && !(js && html5))
+	@:noCompletion private static var __missingFontFiles:Map<String, Bool> = new Map();
+	#end
+
 	@:noCompletion private static function findFont(name:String):Font
 	{
 		#if (js && html5)
@@ -209,6 +213,8 @@ class TextEngine
 			Font.__fontByName[font.fontName] = font;
 			return font;
 		}
+
+		if (name != null) __missingFontFiles[name] = true;
 		#end
 
 		return null;
