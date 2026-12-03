@@ -2231,6 +2231,7 @@ import openfl.utils.ByteArray;
 	@:noCompletion private function __changeMemoryUsage(delta:Int):Void
 	{
 		__memoryUsage += delta;
+		openfl.display.RenderStats.__changeMemory(delta);
 	}
 
 	@:noCompletion private function __dispose():Void
