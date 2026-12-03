@@ -49,6 +49,7 @@ class VertexBuffer3D
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __memoryUsage:Int = -1;
+	@:noCompletion private var __gpuMemory:Int = 0;
 	@:noCompletion private var __numVertices:Int;
 	@:noCompletion private var __stride:Int;
 	@:noCompletion private var __tempFloat32Array:Float32Array;
@@ -67,8 +68,8 @@ class VertexBuffer3D
 		__stride = __vertexSize * 4;
 		__usage = (bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW) ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
 
-		__memoryUsage = __numVertices * __stride;
-		__context.__changeMemoryUsage(__memoryUsage);
+		__gpuMemory = __numVertices * __stride;
+		__context.__changeMemoryUsage(__gpuMemory);
 	}
 
 	/**
@@ -80,8 +81,9 @@ class VertexBuffer3D
 		var gl = __context.gl;
 		gl.deleteBuffer(__id);
 
-		__context.__changeMemoryUsage(-__memoryUsage);
-		__memoryUsage = 0;
+		__context.__changeMemoryUsage(-__gpuMemory);
+		__gpuMemory = 0;
+		__memoryUsage = -1;
 	}
 
 	/**

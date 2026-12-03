@@ -26,6 +26,7 @@ import openfl.utils.ByteArray;
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __memoryUsage:Int = -1;
+	@:noCompletion private var __gpuMemory:Int = 0;
 	@:noCompletion private var __numIndices:Int;
 	@:noCompletion private var __tempUInt16Array:UInt16Array;
 	@:noCompletion private var __usage:Int;
@@ -40,8 +41,8 @@ import openfl.utils.ByteArray;
 
 		__usage = (bufferUsage == Context3DBufferUsage.DYNAMIC_DRAW) ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
 
-		__memoryUsage = __numIndices * 2;
-		__context.__changeMemoryUsage(__memoryUsage);
+		__gpuMemory = __numIndices * 2;
+		__context.__changeMemoryUsage(__gpuMemory);
 	}
 
 	/**
@@ -53,8 +54,9 @@ import openfl.utils.ByteArray;
 		var gl = __context.gl;
 		gl.deleteBuffer(__id);
 
-		__context.__changeMemoryUsage(-__memoryUsage);
-		__memoryUsage = 0;
+		__context.__changeMemoryUsage(-__gpuMemory);
+		__gpuMemory = 0;
+		__memoryUsage = -1;
 	}
 
 	/**
