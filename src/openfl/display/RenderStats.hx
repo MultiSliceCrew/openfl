@@ -16,10 +16,19 @@ class RenderStats
 	public static var peakGpuMemory(default, null):Float = 0;
 	public static var peakRenderTime(default, null):Float = 0;
 	public static var averageRenderTime(default, null):Float = 0;
+	public static var shaderBlendDraws(default, null):Int = 0;
+	public static var blendModes(default, null):Map<String, Int> = [];
+	public static var glVersion(default, null):String = '';
+	public static var glRenderer(default, null):String = '';
+	public static var glVendor(default, null):String = '';
+	public static var blendMinMax(default, null):Bool = false;
+	public static var maxTextureSize(default, null):Int = 0;
 
 	@:noCompletion private static var __drawCalls:Int = 0;
 	@:noCompletion private static var __triangles:Int = 0;
 	@:noCompletion private static var __start:Float = 0;
+	@:noCompletion private static var __shaderBlendDraws:Int = 0;
+	@:noCompletion private static var __blendModes:Map<String, Int> = [];
 
 	public static function reset():Void
 	{
@@ -34,6 +43,23 @@ class RenderStats
 		averageRenderTime = 0;
 		__drawCalls = 0;
 		__triangles = 0;
+		shaderBlendDraws = 0;
+		__shaderBlendDraws = 0;
+		blendModes = [];
+		__blendModes = [];
+	}
+
+	public static function context():String
+	{
+		return 'gl: $glVersion | $glRenderer | $glVendor | min/max blend: ${blendMinMax ? 'yes' : 'no'} | max texture: $maxTextureSize';
+	}
+
+	public static function blendReport():String
+	{
+		final names:Array<String> = [for (name in blendModes.keys()) name];
+		names.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+		final parts:Array<String> = [for (name in names) '$name ${blendModes.get(name)}'];
+		return 'blend modes: ${parts.length == 0 ? 'normal only' : parts.join(', ')} | shader blend draws: $shaderBlendDraws';
 	}
 
 	public static function summary():String
@@ -48,7 +74,9 @@ class RenderStats
 			'triangles: $triangles',
 			'render time: ${Math.round(renderTime * 100) / 100}ms (peak ${Math.round(peakRenderTime * 100) / 100}ms, average ${Math.round(averageRenderTime * 100) / 100}ms)',
 			'gpu memory: ${formatBytes(gpuMemory)} (peak ${formatBytes(peakGpuMemory)})',
-			'frames: $frames'
+			'frames: $frames',
+			blendReport(),
+			context()
 		];
 		return lines.join('\n');
 	}
@@ -82,11 +110,30 @@ class RenderStats
 		}
 	}
 
+	@:noCompletion private static function __countBlend(mode:BlendMode, shader:Bool):Void
+	{
+		if (!enabled || mode == null || mode == NORMAL) return;
+		final name:String = Std.string(mode);
+		__blendModes.set(name, (__blendModes.exists(name) ? __blendModes.get(name) : 0) + 1);
+		if (shader) __shaderBlendDraws++;
+	}
+
+	@:noCompletion private static function __setContext(version:String, renderer:String, vendor:String, minMax:Bool, textureSize:Int):Void
+	{
+		glVersion = version == null ? '' : version;
+		glRenderer = renderer == null ? '' : renderer;
+		glVendor = vendor == null ? '' : vendor;
+		blendMinMax = minMax;
+		maxTextureSize = textureSize;
+	}
+
 	@:noCompletion private static function __beginFrame():Void
 	{
 		if (!enabled) return;
 		__drawCalls = 0;
 		__triangles = 0;
+		__shaderBlendDraws = 0;
+		__blendModes = [];
 		__start = haxe.Timer.stamp();
 	}
 
@@ -95,6 +142,8 @@ class RenderStats
 		if (!enabled) return;
 		drawCalls = __drawCalls;
 		triangles = __triangles;
+		shaderBlendDraws = __shaderBlendDraws;
+		blendModes = __blendModes;
 		renderTime = (haxe.Timer.stamp() - __start) * 1000;
 		if (drawCalls > peakDrawCalls) peakDrawCalls = drawCalls;
 		if (renderTime > peakRenderTime) peakRenderTime = renderTime;

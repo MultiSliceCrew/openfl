@@ -27,6 +27,7 @@ import openfl.utils.ObjectPool;
 	`RenderEvent.RENDER_OPENGL` event.
 **/
 @:access(lime.graphics.GLRenderContext)
+@:access(openfl.display.RenderStats)
 @:access(openfl.display._internal.ShaderBuffer)
 @:access(openfl.display3D.Context3D)
 @:access(openfl.display3D._internal.Context3DState)
@@ -196,6 +197,14 @@ class OpenGLRenderer extends DisplayObjectRenderer
 			__blendMinMaxSupported = exts.contains("EXT_blend_minmax")
 				|| __context.type == OPENGL
 				|| ((__context.type == OPENGLES || __context.type == WEBGL) && !Math.isNaN(contextVersion) && contextVersion >= (__context.type == WEBGL ? 2 : 3));
+			#if !flash
+			try
+			{
+				RenderStats.__setContext(Std.string(gl.getParameter(gl.VERSION)), Std.string(gl.getParameter(gl.RENDERER)), Std.string(gl.getParameter(gl.VENDOR)),
+					__blendMinMaxSupported, Std.int(gl.getParameter(gl.MAX_TEXTURE_SIZE)));
+			}
+			catch (_:Dynamic) {}
+			#end
 		}
 		if (__standardDerivativesSupported == null)
 		{
@@ -1350,12 +1359,14 @@ class OpenGLRenderer extends DisplayObjectRenderer
 
 		if (__requiresShaderBlend(value))
 		{
+			RenderStats.__countBlend(value, true);
 			__blendMode = value;
 			__shaderBlendMode = value;
 
 			__context3D.setBlendFactors(ONE, ONE_MINUS_SOURCE_ALPHA);
 			return;
 		}
+		RenderStats.__countBlend(value, false);
 		__shaderBlendMode = null;
 
 		if (__blendMode == value) return;
