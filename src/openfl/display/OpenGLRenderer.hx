@@ -192,7 +192,10 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		}
 		if (__blendMinMaxSupported == null)
 		{
-			__blendMinMaxSupported = exts.contains("EXT_blend_minmax");
+			final contextVersion:Float = __context.version == null ? 0 : Std.parseFloat(__context.version);
+			__blendMinMaxSupported = exts.contains("EXT_blend_minmax")
+				|| __context.type == OPENGL
+				|| ((__context.type == OPENGLES || __context.type == WEBGL) && !Math.isNaN(contextVersion) && contextVersion >= (__context.type == WEBGL ? 2 : 3));
 		}
 		if (__standardDerivativesSupported == null)
 		{
