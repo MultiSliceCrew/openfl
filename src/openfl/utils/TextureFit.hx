@@ -1,0 +1,171 @@
+package openfl.utils;
+
+import lime.graphics.Image;
+import lime.graphics.ImageBuffer;
+import lime.utils.UInt8Array;
+import openfl.display.BitmapData;
+import openfl.display.Graphics;
+
+@:access(openfl.display.Graphics)
+@:access(openfl.display.BitmapData)
+class TextureFit
+{
+	public static var enabled:Bool = true;
+	public static var maxSize:Int = 0;
+	public static var memoryBudget:Float = 0;
+	public static var minBudgetSize:Int = 1024;
+	public static var fitted(default, null):Int = 0;
+	public static var savedBytes(default, null):Float = 0;
+	public static var lastFitted(default, null):String = "";
+
+	public static function limit():Int
+	{
+		var gpu:Int = Graphics.maxTextureWidth != null ? Graphics.maxTextureWidth : 0;
+		if (maxSize > 0 && (gpu <= 0 || maxSize < gpu)) return maxSize;
+		return gpu;
+	}
+
+	public static function limitFor(width:Int, height:Int):Int
+	{
+		var max:Int = limit();
+		if (memoryBudget <= 0) return max;
+		var used:Float = openfl.display.RenderStats.gpuMemory;
+		var size:Int = max > 0 ? Std.int(Math.min(max, Math.max(width, height))) : Std.int(Math.max(width, height));
+		while (size > minBudgetSize && used + bytesAt(width, height, size) > memoryBudget)
+			size = Std.int(size / 2);
+		return size >= Math.max(width, height) ? max : size;
+	}
+
+	public static function needsFit(width:Int, height:Int):Bool
+	{
+		var max:Int = limitFor(width, height);
+		return enabled && max > 0 && (width > max || height > max);
+	}
+
+	static function bytesAt(width:Int, height:Int, size:Int):Float
+	{
+		var scale:Float = Math.min(1, size / Math.max(width, height));
+		return Math.ceil(width * scale) * Math.ceil(height * scale) * 4.0;
+	}
+
+	public static function fitImage(image:Image, ?id:String):Image
+	{
+		if (image == null || image.buffer == null || image.buffer.data == null || !needsFit(image.width, image.height)) return image;
+
+		var max:Int = limitFor(image.width, image.height);
+		var sourceWidth:Int = image.width;
+		var sourceHeight:Int = image.height;
+		var current:Image = image;
+
+		while (current.width > max * 2 || current.height > max * 2 || ((current.width > max || current.height > max) && canHalve(current, max)))
+		{
+			var half:Null<Image> = halve(current);
+			if (half == null) break;
+			current = half;
+		}
+
+		if (current.width > max || current.height > max)
+		{
+			var scale:Float = Math.min(max / current.width, max / current.height);
+			var copy:Image = current == image ? image.clone() : current;
+			copy.resize(Std.int(Math.max(1, Math.min(max, Math.floor(current.width * scale)))),
+				Std.int(Math.max(1, Math.min(max, Math.floor(current.height * scale)))));
+			current = copy;
+		}
+
+		if (current == image) return image;
+
+		fitted++;
+		savedBytes += (sourceWidth * sourceHeight - current.width * current.height) * 4.0;
+		lastFitted = (id != null ? id : "image") + ' ${sourceWidth}x${sourceHeight} -> ${current.width}x${current.height}';
+		return current;
+	}
+
+	public static function fromImage(image:Image, transparent:Bool = true, hardware:Bool = false, ?id:String):BitmapData
+	{
+		if (image == null) return null;
+		var sourceWidth:Int = image.width;
+		var sourceHeight:Int = image.height;
+		var result:Image = fitImage(image, id);
+		var bitmapData:BitmapData = BitmapData.fromImage(result, transparent, hardware);
+		if (bitmapData != null && result != image)
+		{
+			bitmapData.sourceWidth = sourceWidth;
+			bitmapData.sourceHeight = sourceHeight;
+		}
+		return bitmapData;
+	}
+
+	public static function report():String
+	{
+		return 'texture limit: ${limit()}${maxSize > 0 ? ' (cap $maxSize)' : ''}${memoryBudget > 0 ? ' | budget ' + openfl.display.RenderStats.formatBytes(memoryBudget) : ''} | fitted: $fitted | saved: ${openfl.display.RenderStats.formatBytes(savedBytes)}'
+			+ (lastFitted.length > 0 ? ' | last: $lastFitted' : '');
+	}
+
+	static function canHalve(image:Image, max:Int):Bool
+	{
+		return Math.ceil(image.width / 2) <= max && Math.ceil(image.height / 2) <= max && (image.width > max || image.height > max)
+			&& Math.max(image.width / max, image.height / max) > 1.6;
+	}
+
+	static function halve(image:Image):Null<Image>
+	{
+		var width:Int = image.width;
+		var height:Int = image.height;
+		if (width < 2 && height < 2) return null;
+
+		var buffer:ImageBuffer = image.buffer;
+		var data:UInt8Array = image.data;
+		if (data == null) return null;
+
+		var stride:Int = buffer.width * 4;
+		var originX:Int = image.offsetX;
+		var originY:Int = image.offsetY;
+		var newWidth:Int = Std.int(Math.max(1, Math.ceil(width / 2)));
+		var newHeight:Int = Std.int(Math.max(1, Math.ceil(height / 2)));
+		var out:UInt8Array = new UInt8Array(newWidth * newHeight * 4);
+		var premultiplied:Bool = buffer.premultiplied;
+
+		for (y in 0...newHeight)
+		{
+			var y0:Int = y * 2;
+			var y1:Int = y0 + 1 < height ? y0 + 1 : y0;
+			for (x in 0...newWidth)
+			{
+				var x0:Int = x * 2;
+				var x1:Int = x0 + 1 < width ? x0 + 1 : x0;
+				var a:Int = ((originY + y0) * stride) + (originX + x0) * 4;
+				var b:Int = ((originY + y0) * stride) + (originX + x1) * 4;
+				var c:Int = ((originY + y1) * stride) + (originX + x0) * 4;
+				var d:Int = ((originY + y1) * stride) + (originX + x1) * 4;
+				var index:Int = (y * newWidth + x) * 4;
+
+				var alphaA:Int = data[a + 3];
+				var alphaB:Int = data[b + 3];
+				var alphaC:Int = data[c + 3];
+				var alphaD:Int = data[d + 3];
+				var alphaSum:Int = alphaA + alphaB + alphaC + alphaD;
+				out[index + 3] = (alphaSum + 2) >> 2;
+
+				if (premultiplied || alphaSum == 0)
+				{
+					for (channel in 0...3)
+						out[index + channel] = (data[a + channel] + data[b + channel] + data[c + channel] + data[d + channel] + 2) >> 2;
+				}
+				else
+				{
+					for (channel in 0...3)
+					{
+						var weighted:Int = data[a + channel] * alphaA + data[b + channel] * alphaB + data[c + channel] * alphaC + data[d + channel] * alphaD;
+						out[index + channel] = Std.int(Math.min(255, (weighted + (alphaSum >> 1)) / alphaSum));
+					}
+				}
+			}
+		}
+
+		var newBuffer:ImageBuffer = new ImageBuffer(out, newWidth, newHeight, buffer.bitsPerPixel, buffer.format);
+		newBuffer.premultiplied = premultiplied;
+		newBuffer.transparent = buffer.transparent;
+		return new Image(newBuffer, 0, 0, newWidth, newHeight);
+	}
+}

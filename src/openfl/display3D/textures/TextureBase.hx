@@ -9,6 +9,7 @@ import lime.graphics.opengl.GLTexture;
 import lime.utils.ArrayBufferView;
 import lime.utils.Log;
 import openfl.display.OpenGLRenderer;
+import openfl.display.RenderStats;
 import openfl.display.BitmapData;
 import openfl.display._internal.SamplerState;
 import openfl.errors.Error;
@@ -24,6 +25,7 @@ import openfl.events.EventDispatcher;
 @:access(openfl.display3D.Context3D)
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.Stage)
+@:access(openfl.display.RenderStats)
 class TextureBase extends EventDispatcher
 {
 	@:noCompletion private var __context:Context3D;
@@ -389,7 +391,13 @@ class TextureBase extends EventDispatcher
 		}
 		else
 		{
+			if (RenderStats.checkUploads) gl.getError();
 			gl.texImage2D(target, 0, internalFormat, width, height, 0, format, gl.UNSIGNED_BYTE, data);
+			if (RenderStats.checkUploads)
+			{
+				var error:Int = gl.getError();
+				if (error != 0) RenderStats.__uploadFailed(width, height, error);
+			}
 
 			__memoryWidth = width;
 			__memoryHeight = height;

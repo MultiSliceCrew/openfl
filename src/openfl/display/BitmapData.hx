@@ -160,6 +160,10 @@ class BitmapData implements IBitmapDrawable
 	**/
 	@:beta public var readable(default, null):Bool;
 
+	public var sourceWidth:Int = 0;
+
+	public var sourceHeight:Int = 0;
+
 	/**
 		The rectangle that defines the size and location of the bitmap image. The
 		top and left of the rectangle are 0; the width and height are equal to the

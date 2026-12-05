@@ -206,7 +206,7 @@ class Assets
 
 		if (image != null)
 		{
-			var bitmapData = BitmapData.fromImage(image, true, (allowHardwareTextures && Assets.allowHardwareTextures));
+			var bitmapData = TextureFit.fromImage(image, true, (allowHardwareTextures && Assets.allowHardwareTextures), id);
 
 			bitmapData.__asset = true;
 
@@ -644,7 +644,7 @@ class Assets
 		{
 			if (image != null)
 			{
-				var bitmapData = BitmapData.fromImage(image, true, (allowHardwareTextures && Assets.allowHardwareTextures));
+				var bitmapData = TextureFit.fromImage(image, true, (allowHardwareTextures && Assets.allowHardwareTextures), id);
 
 				bitmapData.__asset = true;
 

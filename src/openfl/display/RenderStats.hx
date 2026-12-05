@@ -23,6 +23,10 @@ class RenderStats
 	public static var glVendor(default, null):String = '';
 	public static var blendMinMax(default, null):Bool = false;
 	public static var maxTextureSize(default, null):Int = 0;
+	public static var checkUploads:Bool = true;
+	public static var failedUploads(default, null):Int = 0;
+	public static var lastUploadError(default, null):String = '';
+	public static var onUploadFailed(default, null):lime.app.Event<(width:Int, height:Int, error:String) -> Void> = new lime.app.Event<(width:Int, height:Int, error:String) -> Void>();
 
 	@:noCompletion private static var __drawCalls:Int = 0;
 	@:noCompletion private static var __triangles:Int = 0;
@@ -76,7 +80,9 @@ class RenderStats
 			'gpu memory: ${formatBytes(gpuMemory)} (peak ${formatBytes(peakGpuMemory)})',
 			'frames: $frames',
 			blendReport(),
-			context()
+			context(),
+			'failed texture uploads: $failedUploads' + (lastUploadError.length > 0 ? ' (last: $lastUploadError)' : ''),
+			openfl.utils.TextureFit.report()
 		];
 		return lines.join('\n');
 	}
@@ -116,6 +122,26 @@ class RenderStats
 		final name:String = Std.string(mode);
 		__blendModes.set(name, (__blendModes.exists(name) ? __blendModes.get(name) : 0) + 1);
 		if (shader) __shaderBlendDraws++;
+	}
+
+	public static function errorName(error:Int):String
+	{
+		return switch (error)
+		{
+			case 0x0500: 'INVALID_ENUM';
+			case 0x0501: 'INVALID_VALUE';
+			case 0x0502: 'INVALID_OPERATION';
+			case 0x0505: 'OUT_OF_MEMORY';
+			case 0x0506: 'INVALID_FRAMEBUFFER_OPERATION';
+			default: '0x' + StringTools.hex(error);
+		};
+	}
+
+	@:noCompletion private static function __uploadFailed(width:Int, height:Int, error:Int):Void
+	{
+		failedUploads++;
+		lastUploadError = '${width}x${height} ${errorName(error)}';
+		onUploadFailed.dispatch(width, height, errorName(error));
 	}
 
 	@:noCompletion private static function __setContext(version:String, renderer:String, vendor:String, minMax:Bool, textureSize:Int):Void
