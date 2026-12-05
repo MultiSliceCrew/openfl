@@ -14,6 +14,8 @@ class TextureFit
 	public static var maxSize:Int = 0;
 	public static var memoryBudget:Float = 0;
 	public static var minBudgetSize:Int = 1024;
+	public static var usage:Void->Float = defaultUsage;
+	public static var collectAfterFit:Bool = true;
 	public static var fitted(default, null):Int = 0;
 	public static var savedBytes(default, null):Float = 0;
 	public static var lastFitted(default, null):String = "";
@@ -29,7 +31,7 @@ class TextureFit
 	{
 		var max:Int = limit();
 		if (memoryBudget <= 0) return max;
-		var used:Float = openfl.display.RenderStats.gpuMemory;
+		var used:Float = usage != null ? usage() : defaultUsage();
 		var size:Int = max > 0 ? Std.int(Math.min(max, Math.max(width, height))) : Std.int(Math.max(width, height));
 		while (size > minBudgetSize && used + bytesAt(width, height, size) > memoryBudget)
 			size = Std.int(size / 2);
@@ -75,6 +77,10 @@ class TextureFit
 
 		if (current == image) return image;
 
+		#if cpp
+		if (collectAfterFit && sourceWidth * sourceHeight * 4.0 >= 32 * 1024 * 1024) cpp.vm.Gc.run(true);
+		#end
+
 		fitted++;
 		savedBytes += (sourceWidth * sourceHeight - current.width * current.height) * 4.0;
 		lastFitted = (id != null ? id : "image") + ' ${sourceWidth}x${sourceHeight} -> ${current.width}x${current.height}';
@@ -94,6 +100,11 @@ class TextureFit
 			bitmapData.sourceHeight = sourceHeight;
 		}
 		return bitmapData;
+	}
+
+	static function defaultUsage():Float
+	{
+		return openfl.display.RenderStats.gpuMemory;
 	}
 
 	public static function report():String
