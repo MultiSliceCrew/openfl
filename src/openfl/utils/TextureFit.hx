@@ -24,6 +24,8 @@ class TextureFit
 	public static var fitted(default, null):Int = 0;
 	public static var savedBytes(default, null):Float = 0;
 	public static var lastFitted(default, null):String = "";
+	public static var sourceSizeOf:Null<(id:String, width:Int, height:Int) -> Null<{width:Int, height:Int}>> = null;
+	public static var declared(default, null):Int = 0;
 
 	public static function limit():Int
 	{
@@ -97,9 +99,21 @@ class TextureFit
 		if (image == null) return null;
 		var sourceWidth:Int = image.width;
 		var sourceHeight:Int = image.height;
+		var declaredSize:Null<{width:Int, height:Int}> = null;
+		if (sourceSizeOf != null && id != null)
+		{
+			declaredSize = try sourceSizeOf(id, image.width, image.height) catch (_:Dynamic) null;
+			if (declaredSize != null && (declaredSize.width < image.width || declaredSize.height < image.height)) declaredSize = null;
+		}
+		if (declaredSize != null)
+		{
+			sourceWidth = declaredSize.width;
+			sourceHeight = declaredSize.height;
+			declared++;
+		}
 		var result:Image = fitImage(image, id);
 		var bitmapData:BitmapData = BitmapData.fromImage(result, transparent, hardware);
-		if (bitmapData != null && result != image)
+		if (bitmapData != null && (result != image || declaredSize != null))
 		{
 			bitmapData.sourceWidth = sourceWidth;
 			bitmapData.sourceHeight = sourceHeight;
@@ -167,7 +181,7 @@ class TextureFit
 
 	public static function report():String
 	{
-		return 'texture limit: ${limit()}${maxSize > 0 ? ' (cap $maxSize)' : ''}${memoryBudget > 0 ? ' | budget ' + openfl.display.RenderStats.formatBytes(memoryBudget) : ''} | fitted: $fitted | saved: ${openfl.display.RenderStats.formatBytes(savedBytes)}'
+		return 'texture limit: ${limit()}${maxSize > 0 ? ' (cap $maxSize)' : ''}${memoryBudget > 0 ? ' | budget ' + openfl.display.RenderStats.formatBytes(memoryBudget) : ''} | fitted: $fitted${declared > 0 ? ' | pre-shrunk: $declared' : ''} | saved: ${openfl.display.RenderStats.formatBytes(savedBytes)}'
 			+ (lastFitted.length > 0 ? ' | last: $lastFitted' : '')
 			+ (pack16 ? ' | 16-bit textures: $packed (saved ${openfl.display.RenderStats.formatBytes(packedSavedBytes)})' : '');
 	}
