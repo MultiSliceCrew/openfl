@@ -15,6 +15,11 @@ class TextureFit
 	public static var memoryBudget:Float = 0;
 	public static var minBudgetSize:Int = 1024;
 	public static var usage:Void->Float = defaultUsage;
+	public static var pack16:Bool = false;
+	public static var pack16MinPixels:Int = 2048 * 2048;
+	public static var dither:Bool = true;
+	public static var packed(default, null):Int = 0;
+	public static var packedSavedBytes(default, null):Float = 0;
 	public static var collectAfterFit:Bool = true;
 	public static var fitted(default, null):Int = 0;
 	public static var savedBytes(default, null):Float = 0;
@@ -102,6 +107,59 @@ class TextureFit
 		return bitmapData;
 	}
 
+	public static function shouldPack(width:Int, height:Int, transparent:Bool):Bool
+	{
+		return pack16 && width * height >= pack16MinPixels;
+	}
+
+	static final BAYER:Array<Int> = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+	public static function pack(data:lime.utils.UInt8Array, width:Int, height:Int, bgra:Bool, transparent:Bool):lime.utils.UInt16Array
+	{
+		var out = new lime.utils.UInt16Array(width * height);
+		var red:Int = bgra ? 2 : 0;
+		var blue:Int = bgra ? 0 : 2;
+		var index:Int = 0;
+		var source:Int = 0;
+
+		for (y in 0...height)
+		{
+			var row:Int = (y & 3) << 2;
+			for (x in 0...width)
+			{
+				var noise:Int = dither ? BAYER[row | (x & 3)] : 8;
+				var r:Int = data[source + red];
+				var g:Int = data[source + 1];
+				var b:Int = data[source + blue];
+
+				if (transparent)
+				{
+					var a:Int = data[source + 3];
+					var step:Int = noise * 16 + 8;
+					out[index] = (quantize(r, 15, step) << 12) | (quantize(g, 15, step) << 8) | (quantize(b, 15, step) << 4) | quantize(a, 15, step);
+				}
+				else
+				{
+					var step:Int = noise * 16 + 8;
+					out[index] = (quantize(r, 31, step) << 11) | (quantize(g, 63, step) << 5) | quantize(b, 31, step);
+				}
+
+				index++;
+				source += 4;
+			}
+		}
+
+		packed++;
+		packedSavedBytes += width * height * 2.0;
+		return out;
+	}
+
+	static inline function quantize(value:Int, levels:Int, step:Int):Int
+	{
+		var result:Int = Std.int((value * levels + step) / 255);
+		return result > levels ? levels : result;
+	}
+
 	static function defaultUsage():Float
 	{
 		return openfl.display.RenderStats.gpuMemory;
@@ -110,7 +168,8 @@ class TextureFit
 	public static function report():String
 	{
 		return 'texture limit: ${limit()}${maxSize > 0 ? ' (cap $maxSize)' : ''}${memoryBudget > 0 ? ' | budget ' + openfl.display.RenderStats.formatBytes(memoryBudget) : ''} | fitted: $fitted | saved: ${openfl.display.RenderStats.formatBytes(savedBytes)}'
-			+ (lastFitted.length > 0 ? ' | last: $lastFitted' : '');
+			+ (lastFitted.length > 0 ? ' | last: $lastFitted' : '')
+			+ (pack16 ? ' | 16-bit textures: $packed (saved ${openfl.display.RenderStats.formatBytes(packedSavedBytes)})' : '');
 	}
 
 	static function canHalve(image:Image, max:Int):Bool

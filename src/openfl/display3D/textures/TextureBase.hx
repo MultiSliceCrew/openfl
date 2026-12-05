@@ -372,6 +372,26 @@ class TextureBase extends EventDispatcher
 			gl.texImage2D(__textureTarget, 0, __internalFormat, __format, gl.UNSIGNED_BYTE, image.src);
 		}
 		#else
+		if (__textureTarget == gl.TEXTURE_2D && openfl.utils.TextureFit.shouldPack(image.buffer.width, image.buffer.height, image.buffer.transparent))
+		{
+			var bgra:Bool = __format != gl.RGBA;
+			var packed = openfl.utils.TextureFit.pack(image.data, image.buffer.width, image.buffer.height, bgra, image.buffer.transparent);
+			var type:Int = image.buffer.transparent ? gl.UNSIGNED_SHORT_4_4_4_4 : gl.UNSIGNED_SHORT_5_6_5;
+			var packedFormat:Int = image.buffer.transparent ? gl.RGBA : gl.RGB;
+			if (RenderStats.checkUploads) gl.getError();
+			gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+			gl.texImage2D(__textureTarget, 0, packedFormat, image.buffer.width, image.buffer.height, 0, packedFormat, type, packed);
+			gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+			var error:Int = RenderStats.checkUploads ? gl.getError() : 0;
+			if (error == 0)
+			{
+				__memoryWidth = -1;
+				__memoryHeight = -1;
+				__setLevelMemory(0, image.buffer.width * image.buffer.height * 2);
+				__context.__bindGLTexture2D(null);
+				return;
+			}
+		}
 		__uploadTexture2D(__textureTarget, image.buffer.width, image.buffer.height, __internalFormat, __format, image.data);
 		#end
 
