@@ -113,6 +113,7 @@ import openfl.display3D._internal.GLSL3Converter;
 	for more information regarding API support across multiple profiles.
 **/
 @:access(openfl.display3D.Context3D)
+@:access(openfl.display.ShaderCache)
 @:access(openfl.display3D.Program3D)
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
@@ -428,10 +429,18 @@ class Shader
 	{
 		var gl = __context.gl;
 
+		#if (!flash && !html5 && sys && lime_cffi)
+		var cached = ShaderCache.__load(vertexSource, fragmentSource);
+		if (cached != null) return cached;
+		#end
+
 		var vertexShader = __createGLShader(vertexSource, gl.VERTEX_SHADER);
 		var fragmentShader = __createGLShader(fragmentSource, gl.FRAGMENT_SHADER);
 
 		var program = gl.createProgram();
+		#if (!flash && !html5 && sys && lime_cffi)
+		ShaderCache.__prepare(program);
+		#end
 
 		// Fix support for drivers that don't draw if attribute 0 is disabled
 		for (param in __paramFloat)
@@ -453,6 +462,10 @@ class Shader
 		gl.detachShader(program, fragmentShader);
 		gl.deleteShader(vertexShader);
 		gl.deleteShader(fragmentShader);
+
+		#if (!flash && !html5 && sys && lime_cffi)
+		if (linked) ShaderCache.__store(program, vertexSource, fragmentSource);
+		#end
 
 		if (!linked)
 		{
