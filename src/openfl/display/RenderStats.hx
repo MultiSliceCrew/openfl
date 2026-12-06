@@ -24,6 +24,12 @@ class RenderStats
 	public static var blendMinMax(default, null):Bool = false;
 	public static var maxTextureSize(default, null):Int = 0;
 	public static var checkUploads:Bool = true;
+	public static var textureUploads(default, null):Int = 0;
+	public static var textureUploadBytes(default, null):Float = 0;
+	public static var peakTextureUploads(default, null):Int = 0;
+	public static var totalTextureUploads(default, null):Int = 0;
+	public static var uploadFrames(default, null):Int = 0;
+	public static var onUploadFrame(default, null):lime.app.Event<(count:Int, bytes:Float) -> Void> = new lime.app.Event<(count:Int, bytes:Float) -> Void>();
 	public static var failedUploads(default, null):Int = 0;
 	public static var lastUploadError(default, null):String = '';
 	public static var onUploadFailed(default, null):lime.app.Event<(width:Int, height:Int, error:String) -> Void> = new lime.app.Event<(width:Int, height:Int, error:String) -> Void>();
@@ -32,6 +38,8 @@ class RenderStats
 	@:noCompletion private static var __triangles:Int = 0;
 	@:noCompletion private static var __start:Float = 0;
 	@:noCompletion private static var __shaderBlendDraws:Int = 0;
+	@:noCompletion private static var __textureUploads:Int = 0;
+	@:noCompletion private static var __textureUploadBytes:Float = 0;
 	@:noCompletion private static var __blendModes:Map<String, Int> = [];
 
 	public static function reset():Void
@@ -51,6 +59,13 @@ class RenderStats
 		__shaderBlendDraws = 0;
 		blendModes = [];
 		__blendModes = [];
+		textureUploads = 0;
+		textureUploadBytes = 0;
+		peakTextureUploads = 0;
+		totalTextureUploads = 0;
+		uploadFrames = 0;
+		__textureUploads = 0;
+		__textureUploadBytes = 0;
 	}
 
 	public static function context():String
@@ -81,6 +96,7 @@ class RenderStats
 			'frames: $frames',
 			blendReport(),
 			context(),
+			'texture uploads: $textureUploads this frame (peak $peakTextureUploads, total $totalTextureUploads in $uploadFrames frames)',
 			'failed texture uploads: $failedUploads' + (lastUploadError.length > 0 ? ' (last: $lastUploadError)' : ''),
 			openfl.utils.TextureFit.report()
 		];
@@ -114,6 +130,14 @@ class RenderStats
 			__drawCalls++;
 			__triangles += Std.int(vertexCount / 3);
 		}
+	}
+
+	@:noCompletion private static function __countUpload(width:Int, height:Int):Void
+	{
+		if (!enabled) return;
+		__textureUploads++;
+		totalTextureUploads++;
+		__textureUploadBytes += width * height * 4;
 	}
 
 	@:noCompletion private static function __countBlend(mode:BlendMode, shader:Bool):Void
@@ -160,6 +184,8 @@ class RenderStats
 		__triangles = 0;
 		__shaderBlendDraws = 0;
 		__blendModes = [];
+		__textureUploads = 0;
+		__textureUploadBytes = 0;
 		__start = haxe.Timer.stamp();
 	}
 
@@ -170,6 +196,14 @@ class RenderStats
 		triangles = __triangles;
 		shaderBlendDraws = __shaderBlendDraws;
 		blendModes = __blendModes;
+		textureUploads = __textureUploads;
+		textureUploadBytes = __textureUploadBytes;
+		if (textureUploads > peakTextureUploads) peakTextureUploads = textureUploads;
+		if (textureUploads > 0)
+		{
+			uploadFrames++;
+			onUploadFrame.dispatch(textureUploads, textureUploadBytes);
+		}
 		renderTime = (haxe.Timer.stamp() - __start) * 1000;
 		if (drawCalls > peakDrawCalls) peakDrawCalls = drawCalls;
 		if (renderTime > peakRenderTime) peakRenderTime = renderTime;

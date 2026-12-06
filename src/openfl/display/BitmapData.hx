@@ -120,6 +120,7 @@ import openfl.display._internal.stats.DrawCallContext;
 @:access(openfl.display.DisplayObjectShader)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.Shader)
+@:access(openfl.display.RenderStats)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
@@ -2218,6 +2219,9 @@ class BitmapData implements IBitmapDrawable
 			#end
 
 			__texture.__uploadFromImage(textureImage);
+			#if !flash
+			RenderStats.__countUpload(textureImage.width, textureImage.height);
+			#end
 
 			__textureVersion = image.version;
 
