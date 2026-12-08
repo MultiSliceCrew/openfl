@@ -157,6 +157,11 @@ class TextureBase extends EventDispatcher
 		__context.__changeMemoryUsage(bytes - previous);
 	}
 
+	@:noCompletion private function __getFramebuffer(enableDepthAndStencil:Bool, antiAlias:Int, surfaceSelector:Int):GLFramebuffer
+	{
+		return __getGLFramebuffer(enableDepthAndStencil, antiAlias, surfaceSelector);
+	}
+
 	@:noCompletion private function __getGLFramebuffer(enableDepthAndStencil:Bool, antiAlias:Int, surfaceSelector:Int):GLFramebuffer
 	{
 		var gl = __context.gl;
