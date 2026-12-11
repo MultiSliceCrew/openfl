@@ -53,7 +53,8 @@
 
 	<set name="openfl-has-default-fonts" if="windows || mac || linux || ios || android || html5" />
 
-	<assets path="assets/fonts" unless="openfl-has-default-fonts || openfl-no-default-fonts" />
+	<assets path="assets/fonts" unless="openfl-has-default-fonts || openfl-no-default-fonts || emscripten" />
+	<assets path="assets/fonts" embed="true" if="emscripten" unless="openfl-has-default-fonts || openfl-no-default-fonts" />
 
 	<library handler="swf" type="swf" />
 	<library handler="swf" type="swflite" />
