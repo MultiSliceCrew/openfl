@@ -253,6 +253,23 @@ class TextureBase extends EventDispatcher
 		}
 	}
 
+	@:noCompletion private var __glFramebuffer(get, set):Dynamic;
+
+	@:noCompletion private inline function get___glFramebuffer():Dynamic
+	{
+		return __framebuffer;
+	}
+
+	@:noCompletion private inline function set___glFramebuffer(value:Dynamic):Dynamic
+	{
+		return __framebuffer = value;
+	}
+
+	@:noCompletion private inline function __getGLFramebuffer(enableDepthAndStencil:Bool, antiAlias:Int, surfaceSelector:Int):Dynamic
+	{
+		return __getFramebuffer(enableDepthAndStencil, antiAlias, surfaceSelector);
+	}
+
 	@:noCompletion private function __getFramebuffer(enableDepthAndStencil:Bool, antiAlias:Int, surfaceSelector:Int):Dynamic
 	{
 		if (__context.isBGFX)

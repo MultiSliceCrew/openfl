@@ -124,7 +124,7 @@ class Screenshot
 			final cacheSurface = context.__state.renderToTextureSurfaceSelector;
 
 			context.setRenderToTexture(texture, false);
-			context.__flushGLFramebuffer();
+			context.__flushFramebuffer();
 			final data = new UInt8Array(w * h * 4);
 			gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
 			gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);

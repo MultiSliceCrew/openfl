@@ -159,11 +159,15 @@ class OpenGLContext3D implements openfl.display3D.IContext3D
 			{
 				__textureMaxAnisotropy = extension.TEXTURE_MAX_ANISOTROPY_EXT;
 				__maxTextureMaxAnisotropy = gl.getParameter(extension.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+				Context3D.__glTextureMaxAnisotropy = __textureMaxAnisotropy;
+				Context3D.__glMaxTextureMaxAnisotropy = __maxTextureMaxAnisotropy;
 			}
 			else
 			{
 				__textureMaxAnisotropy = 0;
 				__maxTextureMaxAnisotropy = 0;
+				Context3D.__glTextureMaxAnisotropy = 0;
+				Context3D.__glMaxTextureMaxAnisotropy = 0;
 			}
 		}
 

@@ -1392,6 +1392,71 @@ class Context3D extends EventDispatcher
 	@:noCompletion private function __flushFramebuffer():Void
 		__backend.__flushFramebuffer();
 
+	@:noCompletion private static var __glMaxTextureMaxAnisotropy:Int = 0;
+	@:noCompletion private static var __glTextureMaxAnisotropy:Int = 0;
+
+	@:noCompletion private inline function __flushGLFramebuffer():Void
+	{
+		__flushFramebuffer();
+	}
+
+	@:noCompletion private inline function __flushGLViewport():Void
+	{
+		__flushViewport();
+	}
+
+	@:noCompletion private inline function __flushGLProgram():Void
+	{
+		__flushProgram();
+	}
+
+	@:noCompletion private inline function __flushGLTextures():Void
+	{
+		__flushTextures();
+	}
+
+	@:noCompletion private function __flushGLBlend():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushGLBlend();
+		#end
+	}
+
+	@:noCompletion private function __flushGLColor():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushGLColor();
+		#end
+	}
+
+	@:noCompletion private function __flushGLCulling():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushGLCulling();
+		#end
+	}
+
+	@:noCompletion private function __flushGLDepth():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushGLDepth();
+		#end
+	}
+
+	@:noCompletion private function __flushGLScissor():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushScissor();
+		#end
+	}
+
+	@:noCompletion private function __flushGLStencil():Void
+	{
+		#if !flash
+		if (isOpenGL) (cast __backend : openfl.display3D.backends.opengl.OpenGLContext3D).__flushStencil();
+		#end
+	}
+
 	@:noCompletion private function __flushViewport():Void
 		__backend.__flushViewport();
 

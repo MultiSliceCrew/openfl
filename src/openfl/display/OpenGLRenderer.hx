@@ -18,6 +18,11 @@ import openfl.display3D.Context3D;
 @:access(openfl.display.RenderStats)
 class OpenGLRenderer implements IContext3DRenderer
 {
+	@:noCompletion private static inline function __requiresShaderBlend(value:BlendMode, blendTarget:openfl.display3D.Context3DBlendTarget = null):Bool
+	{
+		return Context3DRenderer.__requiresShaderBlend(value, blendTarget);
+	}
+
 	@:noCompletion private static var __bgraExtension:Null<Dynamic>;
 	@:noCompletion private static var __bgraAsInternalFormat:Null<Bool>;
 	@:noCompletion private static var __drawBuffersEXT:Null<Bool>;
