@@ -34,6 +34,19 @@ class RenderStats
 	public static var lastUploadError(default, null):String = '';
 	public static var onUploadFailed(default, null):lime.app.Event<(width:Int, height:Int, error:String) -> Void> = new lime.app.Event<(width:Int, height:Int, error:String) -> Void>();
 
+	public static var programSwitches(default, null):Int = 0;
+	public static var targetSwitches(default, null):Int = 0;
+	public static var liveTextures(default, null):Int = 0;
+	public static var peakLiveTextures(default, null):Int = 0;
+	public static var slowFrameThreshold:Float = 8;
+	public static var slowFrames(default, null):Int = 0;
+	public static var historySize:Int = 120;
+	public static var renderTimeHistory(default, null):Array<Float> = [];
+	public static var drawCallHistory(default, null):Array<Int> = [];
+	public static var onSlowFrame(default, null):lime.app.Event<(renderTime:Float, drawCalls:Int) -> Void> = new lime.app.Event<(renderTime:Float, drawCalls:Int) -> Void>();
+
+	@:noCompletion private static var __programSwitches:Int = 0;
+	@:noCompletion private static var __targetSwitches:Int = 0;
 	@:noCompletion private static var __drawCalls:Int = 0;
 	@:noCompletion private static var __triangles:Int = 0;
 	@:noCompletion private static var __start:Float = 0;
@@ -66,6 +79,23 @@ class RenderStats
 		uploadFrames = 0;
 		__textureUploads = 0;
 		__textureUploadBytes = 0;
+		programSwitches = 0;
+		targetSwitches = 0;
+		__programSwitches = 0;
+		__targetSwitches = 0;
+		peakLiveTextures = liveTextures;
+		slowFrames = 0;
+		renderTimeHistory = [];
+		drawCallHistory = [];
+	}
+
+	public static function percentile(values:Array<Float>, percent:Float):Float
+	{
+		if (values.length == 0) return 0;
+		final sorted:Array<Float> = values.copy();
+		sorted.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
+		final index:Int = Std.int(Math.min(sorted.length - 1, Math.max(0, Math.ceil(percent / 100 * sorted.length) - 1)));
+		return sorted[index];
 	}
 
 	public static function context():String
@@ -93,7 +123,9 @@ class RenderStats
 			'triangles: $triangles',
 			'render time: ${Math.round(renderTime * 100) / 100}ms (peak ${Math.round(peakRenderTime * 100) / 100}ms, average ${Math.round(averageRenderTime * 100) / 100}ms)',
 			'gpu memory: ${formatBytes(gpuMemory)} (peak ${formatBytes(peakGpuMemory)})',
-			'frames: $frames',
+			'frames: $frames (slow: $slowFrames over ${slowFrameThreshold}ms, p95 ${Math.round(percentile(renderTimeHistory, 95) * 100) / 100}ms)',
+			'program switches: $programSwitches, render target switches: $targetSwitches',
+			'live textures: $liveTextures (peak $peakLiveTextures)',
 			blendReport(),
 			context(),
 			'texture uploads: $textureUploads this frame (peak $peakTextureUploads, total $totalTextureUploads in $uploadFrames frames)',
@@ -186,6 +218,8 @@ class RenderStats
 		__blendModes = [];
 		__textureUploads = 0;
 		__textureUploadBytes = 0;
+		__programSwitches = 0;
+		__targetSwitches = 0;
 		__start = haxe.Timer.stamp();
 	}
 
@@ -210,6 +244,40 @@ class RenderStats
 		frames++;
 		averageDrawCalls += (drawCalls - averageDrawCalls) / Math.min(frames, 60);
 		averageRenderTime += (renderTime - averageRenderTime) / Math.min(frames, 60);
+		programSwitches = __programSwitches;
+		targetSwitches = __targetSwitches;
+		renderTimeHistory.push(renderTime);
+		drawCallHistory.push(drawCalls);
+		while (renderTimeHistory.length > historySize)
+			renderTimeHistory.shift();
+		while (drawCallHistory.length > historySize)
+			drawCallHistory.shift();
+		if (slowFrameThreshold > 0 && renderTime > slowFrameThreshold)
+		{
+			slowFrames++;
+			onSlowFrame.dispatch(renderTime, drawCalls);
+		}
+	}
+
+	@:noCompletion private static inline function __countProgramSwitch():Void
+	{
+		__programSwitches++;
+	}
+
+	@:noCompletion private static inline function __countTargetSwitch():Void
+	{
+		__targetSwitches++;
+	}
+
+	@:noCompletion private static function __textureCreated():Void
+	{
+		liveTextures++;
+		if (liveTextures > peakLiveTextures) peakLiveTextures = liveTextures;
+	}
+
+	@:noCompletion private static function __textureDisposed():Void
+	{
+		if (liveTextures > 0) liveTextures--;
 	}
 }
 #end

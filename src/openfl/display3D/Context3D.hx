@@ -959,7 +959,18 @@ class Context3D extends EventDispatcher
 		programs to use.
 	**/
 	public function setProgram(program:Program3D):Void
+	{
+		if (program != __statsProgram)
+		{
+			__statsProgram = program;
+			openfl.display.RenderStats.__countProgramSwitch();
+		}
 		__backend.setProgram(program);
+	}
+
+	@:noCompletion private var __statsProgram:Program3D = null;
+	@:noCompletion private var __statsTarget:TextureBase = null;
+	@:noCompletion private var __statsTargetSet:Bool = false;
 
 	/**
 		Set constants for use by shader programs using values stored in a ByteArray.
@@ -1192,7 +1203,15 @@ class Context3D extends EventDispatcher
 		standard profile or above.
 	**/
 	public function setRenderToTexture(texture:TextureBase, enableDepthAndStencil:Bool = false, antiAlias:Int = 0, surfaceSelector:Int = 0):Void
+	{
+		if (!__statsTargetSet || texture != __statsTarget)
+		{
+			__statsTarget = texture;
+			__statsTargetSet = true;
+			openfl.display.RenderStats.__countTargetSwitch();
+		}
 		__backend.setRenderToTexture(texture, enableDepthAndStencil, antiAlias, surfaceSelector);
+	}
 
 	/**
 		Sets the back rendering buffer as the render target. Subsequent calls to
@@ -1201,7 +1220,15 @@ class Context3D extends EventDispatcher
 		`setRenderToTexture()` method.
 	**/
 	public function setRenderToBackBuffer():Void
+	{
+		if (!__statsTargetSet || __statsTarget != null)
+		{
+			__statsTarget = null;
+			__statsTargetSet = true;
+			openfl.display.RenderStats.__countTargetSwitch();
+		}
 		__backend.setRenderToBackBuffer();
+	}
 
 	/**
 		Specifies the factors used to blend the output color of a drawing operation with

@@ -50,6 +50,7 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __memoryInternalFormat:Int = -1;
 	@:noCompletion private var __levelMemory:Array<Int>;
 	@:noCompletion private var __memoryUsage:Int = 0;
+	@:noCompletion private var __statsCounted:Bool = false;
 	@:noCompletion private var __width:Int;
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __format:Int;
@@ -71,6 +72,8 @@ class TextureBase extends EventDispatcher
 		super();
 
 		__context = context;
+		RenderStats.__textureCreated();
+		__statsCounted = true;
 
 		if (__context.isBGFX)
 		{
@@ -170,6 +173,11 @@ class TextureBase extends EventDispatcher
 	**/
 	public function dispose():Void
 	{
+		if (__statsCounted)
+		{
+			__statsCounted = false;
+			RenderStats.__textureDisposed();
+		}
 		if (__context.isBGFX)
 		{
 			var bgfx = __context.bgfx;
