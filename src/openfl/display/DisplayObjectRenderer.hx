@@ -368,6 +368,8 @@ class DisplayObjectRenderer extends EventDispatcher
 		return buffer;
 	}
 
+	@:noCompletion private static var __cacheInverseMatrix:Matrix = new Matrix();
+
 	@:noCompletion private function __clipCacheBounds(displayObject:DisplayObject, renderer:DisplayObjectRenderer, bitmapMatrix:Matrix, rect:Rectangle):Bool
 	{
 		if (!renderer.__isHardware()) return false;
@@ -381,15 +383,32 @@ class DisplayObjectRenderer extends EventDispatcher
 		var glRenderer:Context3DRenderer = cast renderer;
 		var clipRect = Rectangle.__pool.get();
 
+		var pixelRatio = renderer.__pixelRatio > 0 ? renderer.__pixelRatio : 1;
+		var displayX = glRenderer.__offsetX / pixelRatio;
+		var displayY = glRenderer.__offsetY / pixelRatio;
+		var displayWidth = glRenderer.__displayWidth / pixelRatio;
+		var displayHeight = glRenderer.__displayHeight / pixelRatio;
+
 		if (renderer.__stage != null && glRenderer.__defaultRenderTarget == null)
 		{
-			clipRect.setTo(0, 0, renderer.__stage.stageWidth, renderer.__stage.stageHeight);
+			// The stage size and the drawable size differ when the window is rendered at a lower resolution
+			// (render scale hints, dynamic resolution) or with a display scale. Clip to the larger of the two,
+			// so filtered content such as a camera with a shader is never cut off before the edge of the screen.
+			var left = Math.min(0, displayX);
+			var top = Math.min(0, displayY);
+			var right = Math.max(renderer.__stage.stageWidth, displayX + displayWidth);
+			var bottom = Math.max(renderer.__stage.stageHeight, displayY + displayHeight);
+			var window = renderer.__stage.window;
+			if (window != null)
+			{
+				right = Math.max(right, window.width * window.scale);
+				bottom = Math.max(bottom, window.height * window.scale);
+			}
+			clipRect.setTo(left, top, right - left, bottom - top);
 		}
 		else
 		{
-			var pixelRatio = renderer.__pixelRatio > 0 ? renderer.__pixelRatio : 1;
-			clipRect.setTo(glRenderer.__offsetX / pixelRatio, glRenderer.__offsetY / pixelRatio, glRenderer.__displayWidth / pixelRatio,
-				glRenderer.__displayHeight / pixelRatio);
+			clipRect.setTo(displayX, displayY, displayWidth, displayHeight);
 		}
 
 		var leftExtension = 0.0;
@@ -795,13 +814,15 @@ class DisplayObjectRenderer extends EventDispatcher
 				}
 				else
 				{
-					displayObject.__cacheBitmap.__renderTransform.copyFrom(displayObject.__cacheBitmapMatrix);
-					displayObject.__cacheBitmap.__renderTransform.invert();
-					displayObject.__cacheBitmap.__renderTransform.concat(displayObject.__renderTransform);
-					displayObject.__cacheBitmap.__renderTransform.a *= 1 / pixelRatio;
-					displayObject.__cacheBitmap.__renderTransform.d *= 1 / pixelRatio;
-					displayObject.__cacheBitmap.__renderTransform.tx += offsetX;
-					displayObject.__cacheBitmap.__renderTransform.ty += offsetY;
+					// Bitmap pixels -> cache space (pixel ratio and bounds offset) -> object space (inverse of the
+					// cache matrix) -> screen (render transform), so the cached picture keeps the object's size and place.
+					var inverse = __cacheInverseMatrix;
+					inverse.copyFrom(displayObject.__cacheBitmapMatrix);
+					inverse.invert();
+					var transform = displayObject.__cacheBitmap.__renderTransform;
+					transform.setTo(1 / pixelRatio, 0, 0, 1 / pixelRatio, offsetX, offsetY);
+					transform.concat(inverse);
+					transform.concat(displayObject.__renderTransform);
 				}
 			}
 
