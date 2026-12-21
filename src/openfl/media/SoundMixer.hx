@@ -104,6 +104,54 @@ package openfl.media;
 		}
 	}
 
+	/**
+		How many sound channels exist right now, playing or paused.
+	**/
+	public static var channelCount(get, never):Int;
+
+	@:noCompletion private static var __pausedByMixer:Array<SoundChannel> = [];
+
+	/**
+		Pauses every playing sound, like when the game is paused or goes to the background.
+	**/
+	public static function pauseAll():Void
+	{
+		for (channel in __soundChannels.copy())
+		{
+			if (channel.playing)
+			{
+				channel.pause();
+				__pausedByMixer.push(channel);
+			}
+		}
+	}
+
+	/**
+		Plays again every sound paused by `pauseAll()`. Sounds paused by other code stay paused.
+	**/
+	public static function resumeAll():Void
+	{
+		var list = __pausedByMixer;
+		__pausedByMixer = [];
+		for (channel in list)
+		{
+			if (__soundChannels.indexOf(channel) >= 0) channel.resume();
+		}
+	}
+
+	/**
+		Every sound channel that exists right now.
+	**/
+	public static function channels():Array<SoundChannel>
+	{
+		return __soundChannels.copy();
+	}
+
+	@:noCompletion private static function get_channelCount():Int
+	{
+		return __soundChannels.length;
+	}
+
 	@:noCompletion private static function __registerSoundChannel(soundChannel:SoundChannel):Void
 	{
 		__soundChannels.push(soundChannel);
@@ -112,6 +160,7 @@ package openfl.media;
 	@:noCompletion private static function __unregisterSoundChannel(soundChannel:SoundChannel):Void
 	{
 		__soundChannels.remove(soundChannel);
+		__pausedByMixer.remove(soundChannel);
 	}
 
 	// Get & Set Methods

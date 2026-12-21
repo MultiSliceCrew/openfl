@@ -56,6 +56,31 @@ import openfl.events.EventDispatcher;
 	**/
 	public var soundTransform(get, set):SoundTransform;
 
+	/**
+		How fast and high the sound plays. `1` is normal, `2` is twice as fast and an octave higher.
+	**/
+	public var pitch(get, set):Float;
+
+	/**
+		Whether the sound repeats when it ends.
+	**/
+	public var loop(get, set):Bool;
+
+	/**
+		Length of the sound in milliseconds.
+	**/
+	public var length(get, never):Float;
+
+	/**
+		Whether the sound is playing right now. `false` when paused, stopped or finished.
+	**/
+	public var playing(get, never):Bool;
+
+	/**
+		Whether `pause()` was called and `resume()` was not called since.
+	**/
+	public var paused(default, null):Bool = false;
+
 	@:noCompletion private var __sound:Sound;
 	@:noCompletion private var __isValid:Bool;
 	@:noCompletion private var __soundTransform:SoundTransform;
@@ -98,6 +123,58 @@ import openfl.events.EventDispatcher;
 		__audioSource.stop();
 
 		__dispose();
+	}
+
+	/**
+		Pauses the sound, keeping its position. Paused channels are not counted by `SoundMixer` as playing.
+	**/
+	public function pause():Void
+	{
+		if (!__isValid || paused) return;
+		paused = true;
+		__audioSource.pause();
+	}
+
+	/**
+		Plays a paused sound again from where it was paused.
+	**/
+	public function resume():Void
+	{
+		if (!__isValid || !paused) return;
+		paused = false;
+		__audioSource.play();
+	}
+
+	@:noCompletion private function get_pitch():Float
+	{
+		return __isValid ? __audioSource.pitch : 1;
+	}
+
+	@:noCompletion private function set_pitch(value:Float):Float
+	{
+		if (__isValid) __audioSource.pitch = value;
+		return value;
+	}
+
+	@:noCompletion private function get_loop():Bool
+	{
+		return __isValid ? __audioSource.loop : false;
+	}
+
+	@:noCompletion private function set_loop(value:Bool):Bool
+	{
+		if (__isValid) __audioSource.loop = value;
+		return value;
+	}
+
+	@:noCompletion private function get_length():Float
+	{
+		return __isValid ? __audioSource.length : 0;
+	}
+
+	@:noCompletion private function get_playing():Bool
+	{
+		return __isValid && !paused && __audioSource.playing;
 	}
 
 	@:noCompletion private function __dispose():Void

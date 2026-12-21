@@ -842,6 +842,7 @@ class Stage extends DisplayObjectContainer implements IModule
 	@:noCompletion private var __untransformedMouseX:Float;
 	@:noCompletion private var __untransformedMouseY:Float;
 	@:noCompletion private var __pendingMouseEvent:Bool;
+	@:noCompletion private var __pendingTouchMoves:Array<Touch>;
 	@:noCompletion private var __pendingMouseX:Int;
 	@:noCompletion private var __pendingMouseY:Int;
 	@:noCompletion private var __quality:StageQuality;
@@ -2226,6 +2227,8 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	@:noCompletion private function __onLimeTouchCancel(touch:Touch):Void
 	{
+		if (__pendingTouchMoves != null) __pendingTouchMoves.remove(touch);
+
 		// TODO: Should we handle this differently?
 		var isPrimaryTouchPoint = __primaryTouch == touch;
 		if (isPrimaryTouchPoint)
@@ -2238,11 +2241,36 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	@:noCompletion private function __onLimeTouchMove(touch:Touch):Void
 	{
+		#if openfl_always_dispatch_touch_events
 		__onTouch(TouchEvent.TOUCH_MOVE, touch, __primaryTouch == touch);
+		#else
+		if (__pendingTouchMoves == null) __pendingTouchMoves = [];
+		if (__pendingTouchMoves.indexOf(touch) == -1) __pendingTouchMoves.push(touch);
+		#end
+	}
+
+	@:noCompletion private function __dispatchPendingTouchMoves(?only:Touch):Void
+	{
+		if (__pendingTouchMoves == null || __pendingTouchMoves.length == 0) return;
+
+		if (only != null)
+		{
+			if (__pendingTouchMoves.remove(only)) __onTouch(TouchEvent.TOUCH_MOVE, only, __primaryTouch == only);
+			return;
+		}
+
+		var pending = __pendingTouchMoves;
+		__pendingTouchMoves = [];
+		for (touch in pending)
+		{
+			__onTouch(TouchEvent.TOUCH_MOVE, touch, __primaryTouch == touch);
+		}
 	}
 
 	@:noCompletion private function __onLimeTouchEnd(touch:Touch):Void
 	{
+		__dispatchPendingTouchMoves(touch);
+
 		var isPrimaryTouchPoint = __primaryTouch == touch;
 		if (isPrimaryTouchPoint)
 		{
@@ -2266,7 +2294,10 @@ class Stage extends DisplayObjectContainer implements IModule
 	{
 		__deltaTime = deltaTime;
 
+		if (openfl.events.EventStats.enabled) openfl.events.EventStats.frame();
+
 		__dispatchPendingMouseEvent();
+		__dispatchPendingTouchMoves();
 	}
 
 	@:noCompletion private function __onLimeWindowActivate(window:Window):Void

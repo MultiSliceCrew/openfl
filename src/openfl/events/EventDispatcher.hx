@@ -49,6 +49,7 @@ package openfl.events;
 **/
 @:access(openfl.display.Stage)
 @:access(openfl.events.Event)
+@:access(openfl.events.EventStats)
 @:access(openfl.events.UncaughtErrorEvents)
 class EventDispatcher implements IEventDispatcher
 {
@@ -324,6 +325,81 @@ class EventDispatcher implements IEventDispatcher
 		}
 	}
 
+	/**
+		Adds a listener that is removed after it runs once.
+		@return The wrapper that was added, to remove it before it runs.
+	**/
+	public function once<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false, priority:Int = 0):T->Void
+	{
+		var wrapper:T->Void = null;
+		wrapper = function(event:T):Void
+		{
+			removeEventListener(type, wrapper, useCapture);
+			listener(event);
+		};
+		addEventListener(type, wrapper, useCapture, priority);
+		return wrapper;
+	}
+
+	/**
+		Removes every listener of one event type, or of all types when `type` is `null`.
+	**/
+	public function removeAllEventListeners(type:String = null):Void
+	{
+		if (__eventMap == null) return;
+
+		var types = type != null ? [type] : [for (key in __eventMap.keys()) key];
+		for (eventType in types)
+		{
+			var list = __eventMap.get(eventType);
+			if (list == null) continue;
+
+			for (listener in list.copy())
+			{
+				if (listener.callback != null)
+				{
+					removeEventListener(eventType, listener.callback, listener.useCapture);
+				}
+			}
+
+			list = __eventMap.get(eventType);
+			if (list != null && list.length > 0)
+			{
+				__eventMap.remove(eventType);
+				__iterators.remove(eventType);
+			}
+		}
+	}
+
+	/**
+		How many listeners an event type has, or all types together when `type` is `null`.
+		Useful to find listeners that were never removed.
+	**/
+	public function listenerCount(type:String = null):Int
+	{
+		if (__eventMap == null) return 0;
+
+		if (type != null)
+		{
+			var list = __eventMap.get(type);
+			return list == null ? 0 : list.length;
+		}
+
+		var total = 0;
+		for (list in __eventMap)
+			total += list.length;
+		return total;
+	}
+
+	/**
+		The event types that have listeners.
+	**/
+	public function listenedTypes():Array<String>
+	{
+		if (__eventMap == null) return [];
+		return [for (key in __eventMap.keys()) key];
+	}
+
 	public function toString():String
 	{
 		var full = Type.getClassName(Type.getClass(this));
@@ -365,6 +441,20 @@ class EventDispatcher implements IEventDispatcher
 		var list = __eventMap.get(type);
 		if (list == null) return true;
 
+		if (EventStats.enabled)
+		{
+			var started = haxe.Timer.stamp();
+			var count = list.length;
+			var result = __dispatchEventToList(event, type, list);
+			EventStats.__record(type, count, (haxe.Timer.stamp() - started) * 1000);
+			return result;
+		}
+
+		return __dispatchEventToList(event, type, list);
+	}
+
+	@:noCompletion private function __dispatchEventToList(event:Event, type:String, list:Array<Listener>):Bool
+	{
 		if (event.target == null)
 		{
 			if (__targetDispatcher != null)

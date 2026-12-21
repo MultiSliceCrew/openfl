@@ -781,6 +781,31 @@ class NetStream extends EventDispatcher
 	public var speed(get, set):Float;
 
 	/**
+		Length of the video in seconds, or `0` before it is known.
+	**/
+	public var duration(get, never):Float;
+
+	/**
+		Whether the video starts again when it ends. Only on HTML5.
+	**/
+	public var loop(get, set):Bool;
+
+	/**
+		Whether the sound of the video is muted. Only on HTML5.
+	**/
+	public var muted(get, set):Bool;
+
+	/**
+		Whether the video is playing right now.
+	**/
+	public var playing(get, never):Bool;
+
+	/**
+		How much of the video has been downloaded, from `0` to `1`. Only on HTML5.
+	**/
+	public var buffered(get, never):Float;
+
+	/**
 		The position of the playhead, in seconds.
 		**Flash Media Server** For a subscribing stream, the number of seconds
 		the stream has been playing. For a publishing stream, the number of
@@ -1352,6 +1377,71 @@ class NetStream extends EventDispatcher
 	}
 
 	// Get & Set Methods
+	@:noCompletion private function get_duration():Float
+	{
+		#if (js && html5)
+		if (__video == null || !Math.isFinite(__video.duration)) return 0;
+		return __video.duration;
+		#else
+		return 0;
+		#end
+	}
+
+	@:noCompletion private function get_loop():Bool
+	{
+		#if (js && html5)
+		return __video != null && __video.loop;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private function set_loop(value:Bool):Bool
+	{
+		#if (js && html5)
+		if (__video != null) __video.loop = value;
+		#end
+		return value;
+	}
+
+	@:noCompletion private function get_muted():Bool
+	{
+		#if (js && html5)
+		return __video != null && __video.muted;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private function set_muted(value:Bool):Bool
+	{
+		#if (js && html5)
+		if (__video != null) __video.muted = value;
+		#end
+		return value;
+	}
+
+	@:noCompletion private function get_playing():Bool
+	{
+		#if (js && html5)
+		return __video != null && !__video.paused && !__video.ended;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private function get_buffered():Float
+	{
+		#if (js && html5)
+		if (__video == null || __video.buffered == null || __video.buffered.length == 0) return 0;
+		var total = __video.duration;
+		if (!Math.isFinite(total) || total <= 0) return 0;
+		return Math.min(1, __video.buffered.end(__video.buffered.length - 1) / total);
+		#else
+		return 0;
+		#end
+	}
+
 	@:noCompletion private function get_soundTransform():SoundTransform
 	{
 		return __soundTransform.clone();
