@@ -104,8 +104,20 @@ import openfl.Vector;
 	@:noCompletion private static function __init__():Void
 	{
 		maxTouchPoints = 2;
+		#if (mobile || html5)
+		supportedGestures = Vector.ofArray([
+			"gestureZoom",
+			"gestureRotate",
+			"gesturePan",
+			"gestureSwipe",
+			"gestureLongPress",
+			"gestureTwoFingerTap"
+		]);
+		supportsGestureEvents = true;
+		#else
 		supportedGestures = null;
 		supportsGestureEvents = false;
+		#end
 		inputMode = MultitouchInputMode.TOUCH_POINT;
 	}
 

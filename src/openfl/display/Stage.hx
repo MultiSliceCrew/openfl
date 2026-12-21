@@ -38,6 +38,8 @@ import openfl.geom.Rectangle;
 import openfl.geom.Transform;
 import openfl.text.TextField;
 import openfl.ui.GameInput;
+import openfl.ui.Multitouch;
+import openfl.ui.MultitouchInputMode;
 import openfl.ui.Keyboard;
 import openfl.ui.Mouse;
 import openfl.ui.MouseCursor;
@@ -2225,8 +2227,36 @@ class Stage extends DisplayObjectContainer implements IModule
 		}
 	}
 
+	@:noCompletion private var __gestures:openfl.ui.GestureRecognizer;
+
+	@:noCompletion private function __gestureTouch(touch:Touch, step:Int):Void
+	{
+		if (Multitouch.inputMode != MultitouchInputMode.GESTURE)
+		{
+			if (__gestures != null)
+			{
+				__gestures.reset();
+				__gestures = null;
+			}
+			return;
+		}
+		if (__gestures == null) __gestures = new openfl.ui.GestureRecognizer(this);
+		var point = Point.__pool.get();
+		point.setTo(Math.round(touch.x * window.width * window.scale), Math.round(touch.y * window.height * window.scale));
+		__displayMatrix.__transformInversePoint(point);
+		switch (step)
+		{
+			case 0: __gestures.touchBegin(touch.id, point.x, point.y);
+			case 1: __gestures.touchMove(touch.id, point.x, point.y);
+			case 2: __gestures.touchEnd(touch.id, point.x, point.y);
+			default: __gestures.touchEnd(touch.id, point.x, point.y, true);
+		}
+		Point.__pool.release(point);
+	}
+
 	@:noCompletion private function __onLimeTouchCancel(touch:Touch):Void
 	{
+		__gestureTouch(touch, 3);
 		if (__pendingTouchMoves != null) __pendingTouchMoves.remove(touch);
 
 		// TODO: Should we handle this differently?
@@ -2241,6 +2271,7 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	@:noCompletion private function __onLimeTouchMove(touch:Touch):Void
 	{
+		__gestureTouch(touch, 1);
 		#if openfl_always_dispatch_touch_events
 		__onTouch(TouchEvent.TOUCH_MOVE, touch, __primaryTouch == touch);
 		#else
@@ -2269,6 +2300,7 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	@:noCompletion private function __onLimeTouchEnd(touch:Touch):Void
 	{
+		__gestureTouch(touch, 2);
 		__dispatchPendingTouchMoves(touch);
 
 		var isPrimaryTouchPoint = __primaryTouch == touch;
@@ -2282,6 +2314,7 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	@:noCompletion private function __onLimeTouchStart(touch:Touch):Void
 	{
+		__gestureTouch(touch, 0);
 		if (__primaryTouch == null)
 		{
 			__primaryTouch = touch;
@@ -2295,6 +2328,7 @@ class Stage extends DisplayObjectContainer implements IModule
 		__deltaTime = deltaTime;
 
 		if (openfl.events.EventStats.enabled) openfl.events.EventStats.frame();
+		if (__gestures != null) __gestures.update();
 
 		__dispatchPendingMouseEvent();
 		__dispatchPendingTouchMoves();
