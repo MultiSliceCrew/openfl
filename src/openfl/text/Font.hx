@@ -32,6 +32,23 @@ class Font extends LimeFont
 	**/
 	public var fontType:FontType;
 
+	/**
+		Other names for fonts. When a text asks for a font by one of these names, the font on the
+		right is used, like `Font.aliases.set("vcr", "assets/fonts/vcr.ttf")`. Native targets only.
+	**/
+	public static var aliases:Map<String, String> = new Map();
+
+	/**
+		Fonts tried, in order, when the font a text asks for cannot be found, before the default
+		font is used. Names, file paths and aliases all work. Native targets only.
+	**/
+	public static var fallbackFonts:Array<String> = [];
+
+	/**
+		Font names that were asked for and could not be found, with how many times.
+	**/
+	public static var missingFonts(default, null):Map<String, Int> = new Map();
+
 	@:noCompletion private static var __fontByName:Map<String, Font> = new Map();
 	@:noCompletion private static var __registeredFonts:Array<Font> = new Array();
 

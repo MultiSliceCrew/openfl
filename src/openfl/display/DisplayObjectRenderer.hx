@@ -12,6 +12,7 @@ import openfl.display3D.Context3D;
 import openfl.display3D.textures.MultiBufferTexture;
 import openfl.events.EventDispatcher;
 import openfl.events.RenderEvent;
+import openfl.filters.BitmapFilter;
 import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -1004,6 +1005,8 @@ class DisplayObjectRenderer extends EventDispatcher
 								childRenderer.__setRenderTarget(bitmap3);
 								childRenderer.__renderFilterPass(bitmap, childRenderer.__defaultDisplayShader, filter.__smooth);
 							}
+
+							BitmapFilter.__countPasses(RenderStats.frames, filter.__numShaderPasses);
 
 							for (i in 0...filter.__numShaderPasses)
 							{

@@ -4,11 +4,57 @@ class TextFit
 {
 	static var measurer:Null<TextField> = null;
 
+	/**
+		How many measurements are remembered. Measuring is slow, and fitting or wrapping
+		text measures the same strings many times. `0` turns the cache off.
+	**/
+	public static var cacheSize:Int = 512;
+
+	public static var cacheHits(default, null):Int = 0;
+	public static var cacheMisses(default, null):Int = 0;
+
+	static var cache:Map<String, {width:Float, height:Float, lines:Int}> = [];
+	static var cacheOrder:Array<String> = [];
+
 	public static function measure(text:String, format:TextFormat, ?wrapWidth:Float):{width:Float, height:Float, lines:Int}
+	{
+		if (cacheSize <= 0)
+			return measureNow(text, format, wrapWidth);
+		final key = cacheKey(text, format, wrapWidth);
+		final cached = cache.get(key);
+		if (cached != null)
+		{
+			cacheHits++;
+			return {width: cached.width, height: cached.height, lines: cached.lines};
+		}
+		cacheMisses++;
+		final result = measureNow(text, format, wrapWidth);
+		cache.set(key, result);
+		cacheOrder.push(key);
+		while (cacheOrder.length > cacheSize)
+			cache.remove(cacheOrder.shift());
+		return {width: result.width, height: result.height, lines: result.lines};
+	}
+
+	/**
+		Forgets every remembered measurement. Call it after loading or replacing a font.
+	**/
+	public static function clearCache():Void
+	{
+		cache = [];
+		cacheOrder = [];
+	}
+
+	static function measureNow(text:String, format:TextFormat, ?wrapWidth:Float):{width:Float, height:Float, lines:Int}
 	{
 		final field = prepare(format, wrapWidth);
 		field.text = text;
 		return {width: field.textWidth, height: field.textHeight, lines: field.numLines};
+	}
+
+	static function cacheKey(text:String, format:TextFormat, wrapWidth:Null<Float>):String
+	{
+		return '${format.font}|${format.size}|${format.bold}|${format.italic}|${format.letterSpacing}|${format.kerning}|${format.leading}|${format.leftMargin}|${format.rightMargin}|${format.indent}|${wrapWidth}|$text';
 	}
 
 	public static function fitSize(text:String, format:TextFormat, maxWidth:Float, maxHeight:Float = 0, minSize:Int = 6, wrap:Bool = false):Int

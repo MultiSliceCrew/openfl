@@ -307,8 +307,8 @@ import openfl.geom.Rectangle;
 
 	@:noCompletion private function __calculateNumShaderPasses():Void
 	{
-		__horizontalPasses = (__blurX <= 0) ? 0 : Math.round(__blurX * (__quality / 4)) + 1;
-		__verticalPasses = (__blurY <= 0) ? 0 : Math.round(__blurY * (__quality / 4)) + 1;
+		__horizontalPasses = BitmapFilter.__blurPassCount(__blurX, __quality, 0.5);
+		__verticalPasses = BitmapFilter.__blurPassCount(__blurY, __quality, 0.5);
 		__numShaderPasses = __horizontalPasses + __verticalPasses + (__inner ? 2 : 1);
 	}
 

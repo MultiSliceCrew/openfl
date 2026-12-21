@@ -693,6 +693,11 @@ class Shader
 
 	@:noCompletion private function __initGL():Void
 	{
+		#if !macro
+		if (__glFragmentSource != null && __glFragmentSource.indexOf("#pragma include") >= 0) __glFragmentSource = ShaderIncludes.expand(__glFragmentSource);
+		if (__glVertexSource != null && __glVertexSource.indexOf("#pragma include") >= 0) __glVertexSource = ShaderIncludes.expand(__glVertexSource);
+		#end
+
 		if ((__glSourceDirty || __paramBool == null) && !__processOnly)
 		{
 			__glSourceDirty = false;
@@ -1353,6 +1358,9 @@ class Shader
 
 	@:noCompletion private function set_glFragmentSource(value:String):String
 	{
+		#if !macro
+		value = ShaderIncludes.expand(value);
+		#end
 		if (value != __glFragmentSource)
 		{
 			__glSourceDirty = true;
@@ -1413,6 +1421,9 @@ class Shader
 
 	@:noCompletion private function set_glVertexSource(value:String):String
 	{
+		#if !macro
+		value = ShaderIncludes.expand(value);
+		#end
 		if (value != __glVertexSource)
 		{
 			__glSourceDirty = true;

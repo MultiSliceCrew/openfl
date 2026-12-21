@@ -110,6 +110,7 @@ import openfl.display._internal.stats.DrawCallContext;
 	@see `openfl.display.Graphics.beginBitmapFill()`
 	@see `openfl.display.Graphics.lineBitmapStyle()`
 **/
+@:access(openfl.display.BitmapMemory)
 @:access(lime.graphics.opengl.GL)
 @:access(lime.graphics.Image)
 @:access(lime.graphics.ImageBuffer)
@@ -250,6 +251,10 @@ class BitmapData implements IBitmapDrawable
 	public function new(width:Int, height:Int, transparent:Bool = true, fillColor:UInt = 0xFFFFFFFF)
 	{
 		__drawableType = BITMAP_DATA;
+
+		#if !macro
+		if (BitmapMemory.enabled) BitmapMemory.__add(this);
+		#end
 
 		this.transparent = transparent;
 
@@ -720,6 +725,10 @@ class BitmapData implements IBitmapDrawable
 	**/
 	public function dispose():Void
 	{
+		#if !macro
+		if (BitmapMemory.enabled) BitmapMemory.__remove(this);
+		#end
+
 		#if (js && html5)
 		// if this BitmapData was created with Assets.getBitmapData(), then
 		// don't destroy the underlying image buffer.

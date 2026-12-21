@@ -568,6 +568,26 @@ class TextEngine
 		return font;
 	}
 
+	@:noCompletion private static var __lookupFormat:TextFormat;
+
+	@:noCompletion private static function __findNamedFont(name:String, format:TextFormat):Font
+	{
+		if (name == null) return null;
+
+		switch (name)
+		{
+			case "_sans", "_serif", "_typewriter":
+				return getDefaultFont(name, format.bold, format.italic);
+			default:
+		}
+
+		if (__lookupFormat == null) __lookupFormat = new TextFormat();
+		__lookupFormat.font = name;
+		__lookupFormat.bold = format.bold;
+		__lookupFormat.italic = format.italic;
+		return findFontVariant(__lookupFormat);
+	}
+
 	public static function getFontInstance(format:TextFormat):Font
 	{
 		#if (js && html5)
@@ -587,8 +607,22 @@ class TextEngine
 				default:
 			}
 
+			if (Font.aliases.exists(format.font))
+			{
+				instance = __findNamedFont(Font.aliases.get(format.font), format);
+				if (instance != null) return instance;
+			}
+
 			instance = findFontVariant(format);
 			if (instance != null) return instance;
+
+			Font.missingFonts.set(format.font, (Font.missingFonts.exists(format.font) ? Font.missingFonts.get(format.font) : 0) + 1);
+
+			for (name in Font.fallbackFonts)
+			{
+				instance = __findNamedFont(Font.aliases.exists(name) ? Font.aliases.get(name) : name, format);
+				if (instance != null) return instance;
+			}
 		}
 
 		instance = getDefaultFont("_serif", format.bold, format.italic);

@@ -138,6 +138,7 @@ import openfl.geom.Rectangle;
 	{
 		super();
 
+		__quality = quality;
 		this.blurX = blurX;
 		this.blurY = blurY;
 		this.quality = quality;
@@ -209,6 +210,7 @@ import openfl.geom.Rectangle;
 			var p = __padFor(value);
 			__leftExtension = p;
 			__rightExtension = p;
+			__updatePasses();
 		}
 		return value;
 	}
@@ -228,6 +230,7 @@ import openfl.geom.Rectangle;
 			var p = __padFor(value);
 			__topExtension = p;
 			__bottomExtension = p;
+			__updatePasses();
 		}
 		return value;
 	}
@@ -239,18 +242,23 @@ import openfl.geom.Rectangle;
 
 	@:noCompletion private function set_quality(value:Int):Int
 	{
-		// TODO: Quality effect with fewer passes?
-
-		__horizontalPasses = (__blurX <= 0) ? 0 : Math.round(__blurX * (value / 4)) + 1;
-		__verticalPasses = (__blurY <= 0) ? 0 : Math.round(__blurY * (value / 4)) + 1;
-
-		__numShaderPasses = __horizontalPasses + __verticalPasses;
-
 		if (value != __quality) __renderDirty = true;
 		__quality = value;
-		set_blurX(__blurX);
-		set_blurY(__blurY);
+		__updatePasses();
+		var px = __padFor(__blurX);
+		__leftExtension = px;
+		__rightExtension = px;
+		var py = __padFor(__blurY);
+		__topExtension = py;
+		__bottomExtension = py;
 		return __quality;
+	}
+
+	@:noCompletion private function __updatePasses():Void
+	{
+		__horizontalPasses = BitmapFilter.__blurPassCount(__blurX, __quality);
+		__verticalPasses = BitmapFilter.__blurPassCount(__blurY, __quality);
+		__numShaderPasses = __horizontalPasses + __verticalPasses;
 	}
 }
 
