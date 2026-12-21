@@ -214,6 +214,7 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __texture:TextureBase;
 	@:noCompletion private var __textureContext:RenderContext;
 	@:noCompletion private var __textureHeight:Int;
+	@:noCompletion private var __mipmapDynamic:Bool = false;
 	@:noCompletion private var __textureVersion:Int;
 	@:noCompletion private var __textureWidth:Int;
 	@:noCompletion private var __textureShared:Bool = true;
@@ -939,6 +940,8 @@ class BitmapData implements IBitmapDrawable
 		var _colorTransform = new ColorTransform();
 		_colorTransform.__copyFrom(source.__worldColorTransform);
 		_colorTransform.__invert();
+
+		__mipmapDynamic = true;
 
 		if (!readable && Lib.current.stage.context3D != null)
 		{

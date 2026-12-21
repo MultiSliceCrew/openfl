@@ -209,6 +209,7 @@ class Context3DRenderer extends DisplayObjectRenderer
 			{
 				__currentShader.__bitmap.input = bitmapData;
 				__currentShader.__bitmap.filter = (smooth && __allowSmoothing) ? LINEAR : NEAREST;
+				__currentShader.__bitmap.mipFilter = RenderQuality.mipFilterFor(bitmapData, smooth && __allowSmoothing);
 				__currentShader.__bitmap.wrap = repeat ? REPEAT : CLAMP;
 			}
 
@@ -216,6 +217,7 @@ class Context3DRenderer extends DisplayObjectRenderer
 			{
 				__currentShader.__texture.input = bitmapData;
 				__currentShader.__texture.filter = (smooth && __allowSmoothing) ? LINEAR : NEAREST;
+				__currentShader.__texture.mipFilter = RenderQuality.mipFilterFor(bitmapData, smooth && __allowSmoothing);
 				__currentShader.__texture.wrap = repeat ? REPEAT : CLAMP;
 			}
 

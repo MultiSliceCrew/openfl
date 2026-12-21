@@ -458,7 +458,7 @@ class TextureBase extends EventDispatcher
 
 	@:noCompletion private function __setSamplerState(state:SamplerState):Bool
 	{
-		if (!state.equals(__samplerState))
+		if (!state.equals(__samplerState) || (state.mipfilter != MIPNONE && __samplerState != null && !__samplerState.mipmapGenerated))
 		{
 			if (__context.isBGFX)
 			{
@@ -561,6 +561,7 @@ class TextureBase extends EventDispatcher
 
 	@:noCompletion private function __uploadFromImage(image:Image):Void
 	{
+		if (__samplerState != null) __samplerState.mipmapGenerated = false;
 		if (__context.isBGFX)
 		{
 			var bgfx = __context.bgfx;
@@ -663,6 +664,7 @@ class TextureBase extends EventDispatcher
 
 	@:noCompletion private function __uploadTexture2D(target:Int, width:Int, height:Int, internalFormat:Int, format:Int, data:ArrayBufferView):Void
 	{
+		if (__samplerState != null) __samplerState.mipmapGenerated = false;
 		if (__context.isBGFX)
 		{
 			var bgfx = __context.bgfx;

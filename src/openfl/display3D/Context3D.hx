@@ -1210,6 +1210,7 @@ class Context3D extends EventDispatcher
 			__statsTargetSet = true;
 			openfl.display.RenderStats.__countTargetSwitch();
 		}
+		if (texture != null && @:privateAccess texture.__samplerState != null) @:privateAccess texture.__samplerState.mipmapGenerated = false;
 		__backend.setRenderToTexture(texture, enableDepthAndStencil, antiAlias, surfaceSelector);
 	}
 
