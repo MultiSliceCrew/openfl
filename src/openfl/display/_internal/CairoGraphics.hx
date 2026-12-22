@@ -46,6 +46,8 @@ class CairoGraphics
 	@:noCompletion private static var graphics:Graphics;
 	@:noCompletion private static var hasFill:Bool;
 	@:noCompletion private static var hasStroke:Bool;
+	@:noCompletion private static var hitTestBitmap:BitmapData;
+	@:noCompletion private static var hitTestCairo:Cairo;
 	@:noCompletion private static var hitTesting:Bool;
 	@:noCompletion private static var inversePendingMatrix:Matrix;
 	@:noCompletion private static var pendingMatrix:Matrix;
@@ -505,15 +507,16 @@ class CairoGraphics
 			x -= bounds.x;
 			y -= bounds.y;
 
-			if (graphics.__cairo == null)
+			// Cairo tests points against the vectors, so one shared 1x1 surface is enough
+			// and graphics drawn by the GPU never get a surface as big as they are.
+			if (hitTestCairo == null)
 			{
-				var bitmap = new BitmapData(Math.floor(Math.max(1, bounds.width)), Math.floor(Math.max(1, bounds.height)), true, 0);
-				var surface = bitmap.getSurface();
-				graphics.__cairo = new Cairo(surface);
-				// graphics.__bitmap = bitmap;
+				hitTestBitmap = new BitmapData(1, 1, true, 0);
+				hitTestCairo = new Cairo(hitTestBitmap.getSurface());
 			}
 
-			cairo = graphics.__cairo;
+			cairo = hitTestCairo;
+			cairo.identityMatrix();
 
 			fillCommands.clear();
 			strokeCommands.clear();
