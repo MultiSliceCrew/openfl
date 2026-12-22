@@ -10,6 +10,8 @@ import openfl.display3D.Context3DMipFilter;
 	sharp as a resized picture. It uses about a third more memory per texture and only works with the
 	OpenGL renderer. On OpenGL ES 2 it is used only for textures whose sides are powers of two, because
 	those GPUs cannot make smaller copies of other sizes.
+
+	`sharpness` and `antialiasing` work on the finished picture instead, after everything is drawn.
 **/
 @:access(openfl.display.BitmapData)
 class RenderQuality
@@ -25,6 +27,24 @@ class RenderQuality
 		time, so it is off by default.
 	**/
 	public static var mipmapsForDynamic:Bool = false;
+
+	/**
+		Sharpens the finished picture, from `0` (off, the default) to `1`. Art drawn bigger than its real size,
+		like a 720p game on a 1080p or 1440p screen, gets its edges back. It follows the contrast of each spot,
+		so edges that are already hard do not get halos. Costs one full screen pass on the GPU.
+	**/
+	public static var sharpness(default, set):Float = 0;
+
+	/**
+		Smooths jagged edges in the finished picture (FXAA), such as the sides of rotated sprites. Off by
+		default. Together with `sharpness` it still costs a single full screen pass.
+	**/
+	public static var antialiasing(default, set):Bool = false;
+
+	/**
+		Whether the finished picture goes through an extra pass with the settings above.
+	**/
+	public static var screenPass(get, never):Bool;
 
 	/**
 		Whether the GPU can make mipmaps for textures of any size.
@@ -49,6 +69,39 @@ class RenderQuality
 		if (width <= 1 || height <= 1) return MIPNONE;
 		if (!__anySize && (!__isPowerOfTwo(width) || !__isPowerOfTwo(height))) return MIPNONE;
 		return MIPLINEAR;
+	}
+
+	@:noCompletion private static function set_sharpness(value:Float):Float
+	{
+		if (!(value > 0)) value = 0;
+		if (value > 1) value = 1;
+		if (value != sharpness)
+		{
+			sharpness = value;
+			__invalidate();
+		}
+		return value;
+	}
+
+	@:noCompletion private static function set_antialiasing(value:Bool):Bool
+	{
+		if (value != antialiasing)
+		{
+			antialiasing = value;
+			__invalidate();
+		}
+		return value;
+	}
+
+	@:noCompletion private static function get_screenPass():Bool
+	{
+		return sharpness > 0 || antialiasing;
+	}
+
+	@:noCompletion private static function __invalidate():Void
+	{
+		var stage = Lib.current != null ? Lib.current.stage : null;
+		if (stage != null) stage.invalidate();
 	}
 
 	@:noCompletion private static inline function __isPowerOfTwo(value:Int):Bool

@@ -1187,7 +1187,13 @@ class Shader
 				// Log.verbose ("bind param data buffer (length: " + shaderBuffer.paramData.length + ") (" + shaderBuffer.paramCount + ")");
 
 				__context.__bindGLArrayBuffer(shaderBuffer.paramDataBuffer);
-				gl.bufferData(gl.ARRAY_BUFFER, shaderBuffer.paramData, gl.DYNAMIC_DRAW);
+				#if (js && html5)
+				var paramData = shaderBuffer.paramData;
+				if (paramData.length > shaderBuffer.paramDataLength) paramData = paramData.subarray(0, shaderBuffer.paramDataLength);
+				gl.bufferData(gl.ARRAY_BUFFER, paramData, gl.DYNAMIC_DRAW);
+				#else
+				gl.bufferData(gl.ARRAY_BUFFER, shaderBuffer.paramData, gl.DYNAMIC_DRAW, 0, shaderBuffer.paramDataLength * 4);
+				#end
 			}
 			else
 			{

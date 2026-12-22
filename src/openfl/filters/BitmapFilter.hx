@@ -27,6 +27,14 @@ class BitmapFilter
 	public static var skipTinyBlurPasses:Bool = true;
 
 	/**
+		Blur, glow and drop shadow filters use evenly spaced samples and passes that grow from small to large.
+		Wide blurs come out smooth instead of showing faint copies of the picture, the strength stays the same,
+		and big blurs need fewer passes. Turn it off to get the old look. It changes filters whose blur or
+		quality is set afterwards.
+	**/
+	public static var smoothBlur:Bool = true;
+
+	/**
 		How many shader passes the filters of the last frame needed in total.
 	**/
 	public static var lastFramePasses(default, null):Int = 0;
@@ -84,6 +92,53 @@ class BitmapFilter
 		}
 
 		return passes;
+	}
+
+	/**
+		The radius of each blur pass, in order. Each pass samples up to its radius on both sides.
+	**/
+	@:noCompletion private static function __blurRadii(blur:Float, quality:Int, baseScale:Float = 1):Array<Float>
+	{
+		var passes = __blurPassCount(blur, quality, baseScale);
+		var radii:Array<Float> = [for (i in 0...passes) blur * baseScale * Math.pow(0.5, i >> 1)];
+		if (!smoothBlur || passes == 0) return radii;
+
+		// 0.4366 is the spread of one old pass of radius 1, and 0.9978 the spread of one new pass of spacing 1.
+		var variance = 0.0;
+		for (radius in radii)
+		{
+			variance += radius * radius;
+		}
+		return __spreadRadii(Math.sqrt(variance) * 0.4366);
+	}
+
+	/**
+		Pass radii that together blur with a standard deviation of `deviation` pixels, using evenly spaced samples.
+	**/
+	@:noCompletion private static function __spreadRadii(deviation:Float):Array<Float>
+	{
+		if (!(deviation > 0)) return [];
+		var spread = deviation / 0.9978;
+		var count = 1;
+		while (count < 12 && __lastBlurSpacing(spread, count) / Math.pow(BLUR_GROWTH, count - 1) > 1.3)
+		{
+			count++;
+		}
+
+		var spacing = __lastBlurSpacing(spread, count);
+		return [for (i in 0...count) 3 * spacing / Math.pow(BLUR_GROWTH, count - 1 - i)];
+	}
+
+	@:noCompletion private static inline var BLUR_GROWTH:Float = 2;
+
+	@:noCompletion private static function __lastBlurSpacing(spread:Float, count:Int):Float
+	{
+		var total = 0.0;
+		for (i in 0...count)
+		{
+			total += Math.pow(BLUR_GROWTH, -2 * i);
+		}
+		return spread / Math.sqrt(total);
 	}
 
 	@:noCompletion private static function __countPasses(frame:Int, passes:Int):Void

@@ -332,6 +332,16 @@ class Context3DGraphics
 						bitmapWidth = bitmap != null ? bitmap.width : 1;
 						bitmapHeight = bitmap != null ? bitmap.height : 1;
 
+						#if cpp
+						var transformStride = transformABCD ? (transformXY ? 6 : 4) : (transformXY ? 2 : 0);
+						if (NativeFloats.quads(vertexBufferData, quadBufferPosition * stride, rects, indices, transforms, transformStride, length,
+							bitmapWidth, bitmapHeight))
+						{
+							quadBufferPosition += length;
+							continue;
+						}
+						#end
+
 						for (i in 0...length)
 						{
 							vertexOffset = (quadBufferPosition + i) * stride;

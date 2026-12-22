@@ -106,8 +106,11 @@ import openfl.geom.Rectangle;
 	@:noCompletion private var __blurX:Float;
 	@:noCompletion private var __blurY:Float;
 	@:noCompletion private var __horizontalPasses:Int;
+	@:noCompletion private var __horizontalRadii:Array<Float>;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __verticalPasses:Int;
+	@:noCompletion private var __verticalRadii:Array<Float>;
+	@:noCompletion private var __evenSamples:Bool;
 
 	/**
 		Initializes the filter with the specified parameters. The default values
@@ -170,16 +173,16 @@ import openfl.geom.Rectangle;
 		#if !macro
 		if (pass < __horizontalPasses)
 		{
-			var scale = Math.pow(0.5, pass >> 1);
-			__blurShader.uRadius.value[0] = blurX * scale;
+			__blurShader.uRadius.value[0] = __horizontalRadii[pass];
 			__blurShader.uRadius.value[1] = 0;
 		}
 		else
 		{
-			var scale = Math.pow(0.5, (pass - __horizontalPasses) >> 1);
 			__blurShader.uRadius.value[0] = 0;
-			__blurShader.uRadius.value[1] = blurY * scale;
+			__blurShader.uRadius.value[1] = __verticalRadii[pass - __horizontalPasses];
 		}
+		__blurShader.uSpacing.value[0] = __evenSamples ? 1 / 3 : 0.5;
+		__blurShader.uSpacing.value[1] = __evenSamples ? 2 / 3 : 0.75;
 		#end
 
 		return __blurShader;
@@ -256,8 +259,11 @@ import openfl.geom.Rectangle;
 
 	@:noCompletion private function __updatePasses():Void
 	{
-		__horizontalPasses = BitmapFilter.__blurPassCount(__blurX, __quality);
-		__verticalPasses = BitmapFilter.__blurPassCount(__blurY, __quality);
+		__evenSamples = BitmapFilter.smoothBlur;
+		__horizontalRadii = BitmapFilter.__blurRadii(__blurX, __quality);
+		__verticalRadii = BitmapFilter.__blurRadii(__blurY, __quality);
+		__horizontalPasses = __horizontalRadii.length;
+		__verticalPasses = __verticalRadii.length;
 		__numShaderPasses = __horizontalPasses + __verticalPasses;
 	}
 }
@@ -286,6 +292,7 @@ private class BlurShader extends BitmapFilterShader
 		}")
 	@:glVertexSource("#pragma header
 		uniform vec2 uRadius;
+		uniform vec2 uSpacing;
 		varying vec4 vBlurCoords1;
 		varying vec4 vBlurCoords2;
 		varying vec4 vBlurCoords3;
@@ -298,11 +305,11 @@ private class BlurShader extends BitmapFilterShader
 
 			vec2 r = uRadius / uTextureSize;
 			vBlurCoords1.xy = openfl_TextureCoord - r;
-			vBlurCoords1.zw = openfl_TextureCoord - r * 0.75;
-			vBlurCoords2.xy = openfl_TextureCoord - r * 0.5;
+			vBlurCoords1.zw = openfl_TextureCoord - r * uSpacing.y;
+			vBlurCoords2.xy = openfl_TextureCoord - r * uSpacing.x;
 			vBlurCoords2.zw = openfl_TextureCoord;
-			vBlurCoords3.xy = openfl_TextureCoord + r * 0.5;
-			vBlurCoords3.zw = openfl_TextureCoord + r * 0.75;
+			vBlurCoords3.xy = openfl_TextureCoord + r * uSpacing.x;
+			vBlurCoords3.zw = openfl_TextureCoord + r * uSpacing.y;
 			vBlurCoords4.xy = openfl_TextureCoord + r;
 
 		}")
@@ -312,6 +319,7 @@ private class BlurShader extends BitmapFilterShader
 
 		#if !macro
 		uRadius.value = [0, 0];
+		uSpacing.value = [0.5, 0.75];
 		#end
 	}
 

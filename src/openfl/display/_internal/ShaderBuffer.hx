@@ -201,9 +201,8 @@ class ShaderBuffer
 			}
 			else if (paramDataLength > paramData.length)
 			{
-				var data = new Float32Array(paramDataLength);
-				data.set(paramData);
-				paramData = data;
+				var grownLength = paramData.length + (paramData.length >> 1);
+				paramData = new Float32Array(paramDataLength > grownLength ? paramDataLength : grownLength);
 			}
 		}
 
@@ -236,6 +235,14 @@ class ShaderBuffer
 			{
 				floatParam = paramRefs_Float[floatIndex];
 				floatIndex++;
+
+				#if cpp
+				if (NativeFloats.copy(paramData, paramPosition, floatParam.value, length))
+				{
+					paramPosition += length;
+					continue;
+				}
+				#end
 
 				for (j in 0...length)
 				{

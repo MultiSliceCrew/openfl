@@ -136,11 +136,14 @@ import openfl.geom.Rectangle;
 	@:noCompletion private var __blurY:Float;
 	@:noCompletion private var __color:Int;
 	@:noCompletion private var __horizontalPasses:Int;
+	@:noCompletion private var __horizontalRadii:Array<Float>;
 	@:noCompletion private var __inner:Bool;
 	@:noCompletion private var __knockout:Bool;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __strength:Float;
 	@:noCompletion private var __verticalPasses:Int;
+	@:noCompletion private var __verticalRadii:Array<Float>;
+	@:noCompletion private var __evenSamples:Bool;
 
 	/**
 		Initializes a new GlowFilter instance with the specified parameters.
@@ -241,16 +244,16 @@ import openfl.geom.Rectangle;
 			var shader = __blurAlphaShader;
 			if (blurPass < __horizontalPasses)
 			{
-				var scale = Math.pow(0.5, blurPass >> 1) * 0.5;
-				shader.uRadius.value[0] = blurX * scale;
+				shader.uRadius.value[0] = __horizontalRadii[blurPass];
 				shader.uRadius.value[1] = 0;
 			}
 			else
 			{
-				var scale = Math.pow(0.5, (blurPass - __horizontalPasses) >> 1) * 0.5;
 				shader.uRadius.value[0] = 0;
-				shader.uRadius.value[1] = blurY * scale;
+				shader.uRadius.value[1] = __verticalRadii[blurPass - __horizontalPasses];
 			}
+			shader.uSpacing.value[0] = __evenSamples ? 1 / 3 : 0.5;
+			shader.uSpacing.value[1] = __evenSamples ? 2 / 3 : 0.75;
 			shader.uColor.value[0] = ((color >> 16) & 0xFF) / 255;
 			shader.uColor.value[1] = ((color >> 8) & 0xFF) / 255;
 			shader.uColor.value[2] = (color & 0xFF) / 255;
@@ -307,8 +310,11 @@ import openfl.geom.Rectangle;
 
 	@:noCompletion private function __calculateNumShaderPasses():Void
 	{
-		__horizontalPasses = BitmapFilter.__blurPassCount(__blurX, __quality, 0.5);
-		__verticalPasses = BitmapFilter.__blurPassCount(__blurY, __quality, 0.5);
+		__evenSamples = BitmapFilter.smoothBlur;
+		__horizontalRadii = BitmapFilter.__blurRadii(__blurX, __quality, 0.5);
+		__verticalRadii = BitmapFilter.__blurRadii(__blurY, __quality, 0.5);
+		__horizontalPasses = __horizontalRadii.length;
+		__verticalPasses = __verticalRadii.length;
 		__numShaderPasses = __horizontalPasses + __verticalPasses + (__inner ? 2 : 1);
 	}
 
@@ -483,6 +489,7 @@ private class BlurAlphaShader extends BitmapFilterShader
 	")
 	@:glVertexSource("#pragma header
 		uniform vec2 uRadius;
+		uniform vec2 uSpacing;
 		varying vec2 vTexCoord;
 		varying vec4 vBlurCoords1;
 		varying vec4 vBlurCoords2;
@@ -493,7 +500,7 @@ private class BlurAlphaShader extends BitmapFilterShader
 			gl_Position = mul(openfl_Matrix, openfl_Position);
 			vTexCoord = openfl_TextureCoord;
 
-			vec3 offset = vec3(0.5, 0.75, 1.0);
+			vec3 offset = vec3(uSpacing, 1.0);
 			vec2 r = uRadius / openfl_TextureSize;
 			vBlurCoords1.xy = openfl_TextureCoord - r * offset.z;
 			vBlurCoords1.zw = openfl_TextureCoord - r * offset.y;
@@ -508,6 +515,7 @@ private class BlurAlphaShader extends BitmapFilterShader
 		super();
 		#if !macro
 		uRadius.value = [0, 0];
+		uSpacing.value = [0.5, 0.75];
 		uColor.value = [0, 0, 0, 0];
 		uStrength.value = [1];
 		#end

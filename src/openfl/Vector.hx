@@ -996,10 +996,7 @@ abstract Vector<T>(IVector<T>)
 			}
 			else
 			{
-				while (__array.length > value)
-				{
-					__array.pop();
-				}
+				__array.resize(value);
 			}
 			#end
 		}
@@ -1242,10 +1239,7 @@ abstract Vector<T>(IVector<T>)
 			}
 			else
 			{
-				while (__array.length > value)
-				{
-					__array.pop();
-				}
+				__array.resize(value);
 			}
 			#end
 		}
@@ -1486,10 +1480,7 @@ abstract Vector<T>(IVector<T>)
 			}
 			else
 			{
-				while (__array.length > value)
-				{
-					__array.pop();
-				}
+				__array.resize(value);
 			}
 			#end
 		}
@@ -1723,10 +1714,7 @@ abstract Vector<T>(IVector<T>)
 			}
 			else
 			{
-				while (__array.length > value)
-				{
-					__array.pop();
-				}
+				__array.resize(value);
 			}
 			#end
 		}
@@ -1969,10 +1957,7 @@ abstract Vector<T>(IVector<T>)
 			}
 			else
 			{
-				while (__array.length > value)
-				{
-					__array.pop();
-				}
+				__array.resize(value);
 			}
 			#end
 		}

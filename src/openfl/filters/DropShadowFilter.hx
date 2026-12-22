@@ -152,6 +152,7 @@ import openfl.geom.Rectangle;
 	@:noCompletion private var __distance:Float;
 	@:noCompletion private var __hideObject:Bool;
 	@:noCompletion private var __horizontalPasses:Int;
+	@:noCompletion private var __horizontalRadii:Array<Float>;
 	@:noCompletion private var __inner:Bool;
 	@:noCompletion private var __knockout:Bool;
 	@:noCompletion private var __offsetX:Float;
@@ -159,6 +160,8 @@ import openfl.geom.Rectangle;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __strength:Float;
 	@:noCompletion private var __verticalPasses:Int;
+	@:noCompletion private var __verticalRadii:Array<Float>;
+	@:noCompletion private var __evenSamples:Bool;
 
 	/**
 		Creates a new DropShadowFilter instance with the specified parameters.
@@ -267,16 +270,16 @@ import openfl.geom.Rectangle;
 			var shader = GlowFilter.__blurAlphaShader;
 			if (blurPass < __horizontalPasses)
 			{
-				var scale = Math.pow(0.5, blurPass >> 1) * 0.5;
-				shader.uRadius.value[0] = blurX * scale;
+				shader.uRadius.value[0] = __horizontalRadii[blurPass];
 				shader.uRadius.value[1] = 0;
 			}
 			else
 			{
-				var scale = Math.pow(0.5, (blurPass - __horizontalPasses) >> 1) * 0.5;
 				shader.uRadius.value[0] = 0;
-				shader.uRadius.value[1] = blurY * scale;
+				shader.uRadius.value[1] = __verticalRadii[blurPass - __horizontalPasses];
 			}
+			shader.uSpacing.value[0] = __evenSamples ? 1 / 3 : 0.5;
+			shader.uSpacing.value[1] = __evenSamples ? 2 / 3 : 0.75;
 			shader.uColor.value[0] = ((color >> 16) & 0xFF) / 255;
 			shader.uColor.value[1] = ((color >> 8) & 0xFF) / 255;
 			shader.uColor.value[2] = (color & 0xFF) / 255;
@@ -343,8 +346,11 @@ import openfl.geom.Rectangle;
 
 	@:noCompletion private function __calculateNumShaderPasses():Void
 	{
-		__horizontalPasses = BitmapFilter.__blurPassCount(__blurX, __quality, 0.5);
-		__verticalPasses = BitmapFilter.__blurPassCount(__blurY, __quality, 0.5);
+		__evenSamples = BitmapFilter.smoothBlur;
+		__horizontalRadii = BitmapFilter.__blurRadii(__blurX, __quality, 0.5);
+		__verticalRadii = BitmapFilter.__blurRadii(__blurY, __quality, 0.5);
+		__horizontalPasses = __horizontalRadii.length;
+		__verticalPasses = __verticalRadii.length;
 		__numShaderPasses = __horizontalPasses + __verticalPasses + (__inner ? 2 : 1);
 	}
 

@@ -8,6 +8,7 @@ import openfl.display._internal.Context3DDisplayObject;
 import openfl.display._internal.Context3DDisplayObjectContainer;
 import openfl.display._internal.Context3DGraphics;
 import openfl.display._internal.Context3DMaskShader;
+import openfl.display._internal.Context3DScreenPass;
 import openfl.display._internal.Context3DSimpleButton;
 import openfl.display._internal.Context3DTextField;
 import openfl.display._internal.Context3DTilemap;
@@ -917,6 +918,13 @@ class Context3DRenderer extends DisplayObjectRenderer
 
 			object.__mask = cacheMask;
 			object.__scrollRect = cacheScrollRect;
+		}
+
+		if (__defaultRenderTarget == null
+			&& RenderQuality.screenPass
+			&& object.__drawableType == openfl.display._internal.IBitmapDrawableType.STAGE)
+		{
+			Context3DScreenPass.render(this);
 		}
 
 		__context3D.present();

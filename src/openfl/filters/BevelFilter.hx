@@ -110,6 +110,8 @@ import lime._internal.graphics.ImageDataUtil;
 		if (blurPass < numBlurPasses)
 		{
 			var shader = BlurFilter.__blurShader;
+			shader.uSpacing.value[0] = 0.5;
+			shader.uSpacing.value[1] = 0.75;
 			if (pass < __horizontalPasses)
 			{
 				var scale = Math.pow(0.5, pass >> 1);

@@ -23,7 +23,14 @@ class Context3DBuffer
 	public var vertexBufferData:Float32Array;
 	public var vertexCount:Int;
 
+	/**
+		Vertex buffers written in turns, so a new frame does not write to the buffer the GPU may still be drawing from.
+	**/
+	@:noCompletion private static inline var BUFFER_TURNS:Int = 3;
+
 	@:noCompletion private var context3D:Context3D;
+	@:noCompletion private var vertexBufferTurns:Array<VertexBuffer3D>;
+	@:noCompletion private var vertexBufferTurn:Int = 0;
 
 	public function new(context3D:Context3D, elementType:Context3DElementType, elementCount:Int, dataPerVertex:Int)
 	{
@@ -74,11 +81,31 @@ class Context3DBuffer
 
 	public function flushVertexBufferData():Void
 	{
-		if (vertexBufferData.length > vertexCount)
+		if (vertexBufferTurns == null || vertexBufferData.length > vertexCount)
 		{
+			if (vertexBufferTurns != null)
+			{
+				for (buffer in vertexBufferTurns)
+				{
+					buffer.dispose();
+				}
+			}
+
 			vertexCount = vertexBufferData.length;
-			vertexBuffer = context3D.createVertexBuffer(vertexCount, dataPerVertex, DYNAMIC_DRAW);
+			vertexBufferTurns = [];
+			vertexBufferTurn = 0;
 		}
+		else
+		{
+			vertexBufferTurn = (vertexBufferTurn + 1) % BUFFER_TURNS;
+		}
+
+		if (vertexBufferTurn >= vertexBufferTurns.length)
+		{
+			vertexBufferTurns.push(context3D.createVertexBuffer(vertexCount, dataPerVertex, DYNAMIC_DRAW));
+		}
+
+		vertexBuffer = vertexBufferTurns[vertexBufferTurn];
 
 		var verticesPerElement = switch (elementType)
 		{
@@ -106,6 +133,15 @@ class Context3DBuffer
 		{
 			vertexBuffer = null;
 			vertexCount = 0;
+
+			if (vertexBufferTurns != null)
+			{
+				for (buffer in vertexBufferTurns)
+				{
+					buffer.dispose();
+				}
+				vertexBufferTurns = null;
+			}
 
 			this.dataPerVertex = dataPerVertex;
 		}
@@ -136,7 +172,8 @@ class Context3DBuffer
 		else if (vertexLength > vertexBufferData.length)
 		{
 			var cacheBufferData = vertexBufferData;
-			vertexBufferData = new Float32Array(vertexLength);
+			var grownLength = cacheBufferData.length + (cacheBufferData.length >> 1);
+			vertexBufferData = new Float32Array(vertexLength > grownLength ? vertexLength : grownLength);
 			vertexBufferData.set(cacheBufferData);
 		}
 	}
