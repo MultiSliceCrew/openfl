@@ -31,6 +31,7 @@ import openfl.text.TextField;
 @:access(openfl.events.RenderEvent)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.geom.ColorTransform)
+@:access(openfl.geom.Matrix)
 @:access(openfl.geom.Rectangle)
 @:access(openfl.geom.Transform)
 @:access(openfl.text.TextField)
@@ -405,6 +406,21 @@ class DisplayObjectRenderer extends EventDispatcher
 				bottom = Math.max(bottom, window.height * window.scale);
 			}
 			clipRect.setTo(left, top, right - left, bottom - top);
+		}
+		else if (glRenderer.__defaultRenderTarget != null && renderer.__worldTransform != null)
+		{
+			var world = renderer.__worldTransform;
+			if (world.a * world.d - world.b * world.c == 0)
+			{
+				Rectangle.__pool.release(clipRect);
+				return false;
+			}
+			var inverse = Matrix.__pool.get();
+			inverse.copyFrom(world);
+			inverse.invert();
+			clipRect.setTo(0, 0, glRenderer.__displayWidth, glRenderer.__displayHeight);
+			clipRect.__transform(clipRect, inverse);
+			Matrix.__pool.release(inverse);
 		}
 		else
 		{

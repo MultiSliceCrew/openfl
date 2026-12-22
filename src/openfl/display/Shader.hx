@@ -374,15 +374,10 @@ class Shader
 	}
 
 	/**
-	 * Retrieves the line number from a shader log line.
+	 * Retrieves the line number and the message from a shader log line. Each driver has its own format:
+	 * `ERROR: 0:5: message`, `0(5) : message` and `0:5(12): message`.
 	 */
-	#if windows
-	// 0(5) : whatever
-	@:noCompletion private var __lineExtractor = ~/^\d+\((\d+)\) : (.+$)/;
-	#else // (html5 || macos || linux)
-	// ERROR: 0:5:whatever
-	@:noCompletion private var __lineExtractor = ~/^\w+?: \d+:(\d+):(.+$)/;
-	#end
+	@:noCompletion private var __lineExtractor = ~/^(?:[A-Za-z]+: ?)?\d+(?::(\d+)(?:\(\d+\))?|\((\d+)\)) ?:\s*(.+$)/;
 
 	/**
 	 * Searches for strings that have only whitespace.
@@ -405,14 +400,14 @@ class Shader
 			// look for a line number
 			if (!__lineExtractor.match(log))
 			{
-				// Could not find expected info, abort pretty formatting
-				failingLine = log;
-				break;
+				if (failingLine == null) failingLine = log;
+				continue;
 			}
 
 			var lineNumberStr = __lineExtractor.matched(1);
+			if (lineNumberStr == null || lineNumberStr == "") lineNumberStr = __lineExtractor.matched(2);
 			var lineNumber = Std.parseInt(lineNumberStr);
-			var info = __lineExtractor.matched(2);
+			var info = __lineExtractor.matched(3);
 			if (lineNumber >= lines.length)
 			{
 				// EOF errors will not have a valid line
@@ -428,7 +423,7 @@ class Shader
 		}
 
 		// If we couldn't parse the logs, output the old, verbose format
-		if (failingLine != null) message = '\nFailed to simplify log:"$failingLine"\n$infoLog\n$source';
+		if (failingLine != null && message == "") message = '\nFailed to simplify log:"$failingLine"\n$infoLog\n$source';
 
 		var typeName = (type == __context.gl.VERTEX_SHADER) ? "vertex" : "fragment";
 		if (isError)
@@ -877,6 +872,7 @@ class Shader
 
 		if (storageType == "uniform")
 		{
+			source = __splitGLUniforms(source);
 			regex = ~/uniform ([A-Za-z0-9]+) ([A-Za-z0-9_]+)/;
 		}
 		else if (storageType == "in")
@@ -897,6 +893,8 @@ class Shader
 
 			if (StringTools.startsWith(name, "gl_"))
 			{
+				position = regex.matchedPos();
+				lastMatch = position.pos + position.len;
 				continue;
 			}
 
@@ -1091,6 +1089,25 @@ class Shader
 		// Like the GLSL preprocessor, replace each comment with a space, so that words like
 		// "uniform" or "attribute" inside a comment are not parsed as declarations
 		return ~/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g.replace(source, " ");
+	}
+
+	@:noCompletion private static function __splitGLUniforms(source:String):String
+	{
+		if (source == null || source.indexOf("uniform") < 0) return source;
+
+		return ~/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+([^;{}]+);/g.map(source, function(declaration)
+		{
+			var type = declaration.matched(1);
+			var names = declaration.matched(2);
+			if (names.indexOf("(") >= 0) return "uniform " + type + " " + StringTools.trim(names) + "; ";
+
+			var result = "";
+			for (name in names.split(","))
+			{
+				result += "uniform " + type + " " + StringTools.trim(name) + "; ";
+			}
+			return result;
+		});
 	}
 
 	@:noCompletion private function __update():Void
