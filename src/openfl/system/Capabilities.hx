@@ -543,6 +543,8 @@ import sys.io.Process;
 	{
 		var locales = System.getPreferredLocales();
 
+		if (locales == null || locales.length == 0 || locales[0] == null) return "en";
+
 		var language = locales[0].language;
 
 		if (language != null)
