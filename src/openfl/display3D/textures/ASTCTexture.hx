@@ -54,7 +54,7 @@ using StringTools;
 		__height = reader.height;
 		__format = format;
 		__internalFormat = format;
-		__premultiplyAlpha = true;
+		__premultiplyAlpha = !reader.premultiplied;
 
 		if (__context.isBGFX)
 		{

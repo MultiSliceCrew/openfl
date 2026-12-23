@@ -18,6 +18,8 @@ import openfl.utils.ByteArray;
 class ASTCReader
 {
 	public static inline final HEADER_SIZE:Int = 16;
+	public static inline final PREMULTIPLIED_TAG:String = "premultiplied";
+	public static inline final TRAILER_SIZE:Int = 16;
 
 	public var width(default, null):Int;
 	public var height(default, null):Int;
@@ -32,6 +34,8 @@ class ASTCReader
 	public var blockCountZ(default, null):Int;
 
 	public var expectedDataSize(default, null):Int;
+
+	public var premultiplied(default, null):Bool;
 
 	@:noCompletion private var data:ByteArray;
 
@@ -79,6 +83,20 @@ class ASTCReader
 		{
 			throw new IllegalOperationError("ASTC: file too short for header + blocks");
 		}
+
+		premultiplied = __hasPremultipliedTag();
+	}
+
+	@:noCompletion private function __hasPremultipliedTag():Bool
+	{
+		final start:Int = HEADER_SIZE + expectedDataSize;
+		if (Std.int(data.length) < start + TRAILER_SIZE) return false;
+		for (i in 0...TRAILER_SIZE)
+		{
+			final expected:Int = i < PREMULTIPLIED_TAG.length ? StringTools.fastCodeAt(PREMULTIPLIED_TAG, i) : 0;
+			if (data[start + i] != expected) return false;
+		}
+		return true;
 	}
 
 	public function getCompressedData():UInt8Array
