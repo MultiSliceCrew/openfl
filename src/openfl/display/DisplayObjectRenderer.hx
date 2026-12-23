@@ -28,6 +28,7 @@ import openfl.text.TextField;
 @:access(openfl.display.Graphics)
 @:access(openfl.display.Tilemap)
 @:access(openfl.display3D.Context3D)
+@:access(openfl.display3D.textures.TextureBase)
 @:access(openfl.events.RenderEvent)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.geom.ColorTransform)
@@ -546,7 +547,7 @@ class DisplayObjectRenderer extends EventDispatcher
 				#end
 
 				if (softwareDirty && (renderType == CANVAS || renderType == CAIRO)) needRender = true;
-				if (hardwareDirty && (renderer.__isHardware())) needRender = true;
+				if (hardwareDirty && renderer.__isHardware() && renderType != CANVAS && renderType != CAIRO) needRender = true;
 			}
 
 			var updateTransform = (needRender || !displayObject.__cacheBitmap.__worldTransform.equals(displayObject.__worldTransform));
@@ -730,7 +731,8 @@ class DisplayObjectRenderer extends EventDispatcher
 						&& (bitmapWidth != filterWidth || bitmapHeight != filterHeight));
 					var fillColor = displayObject.opaqueBackground != null ? (0xFF << 24) | displayObject.opaqueBackground : 0;
 					var bitmapColor = needsFill ? 0 : fillColor;
-					var allowFramebuffer = (renderer.__isHardware());
+					var allowFramebuffer = renderer.__isHardware() && __isHardwareType(renderType);
+					if (!allowFramebuffer) __releaseFramebuffer(displayObject.__cacheBitmapData);
 
 					if (displayObject.__cacheBitmapData == null
 						|| bitmapWidth > displayObject.__cacheBitmapData.width
@@ -754,7 +756,7 @@ class DisplayObjectRenderer extends EventDispatcher
 						displayObject.__cacheBitmapData.__fillRect(displayObject.__cacheBitmapData.rect, bitmapColor, allowFramebuffer);
 					}
 
-					displayObject.__cacheBitmapData.isRenderTarget = true;
+					displayObject.__cacheBitmapData.isRenderTarget = allowFramebuffer;
 
 					if ((renderer.__isHardware())
 						&& displayObject.__cacheBitmapData.__texture != null
@@ -1131,6 +1133,7 @@ class DisplayObjectRenderer extends EventDispatcher
 							}
 							else
 							{
+								__releaseFramebuffer(displayObject.__cacheBitmapData2);
 								displayObject.__cacheBitmapData2.fillRect(displayObject.__cacheBitmapData2.rect, 0);
 							}
 							bitmap2 = displayObject.__cacheBitmapData2;
@@ -1151,6 +1154,7 @@ class DisplayObjectRenderer extends EventDispatcher
 							}
 							else
 							{
+								__releaseFramebuffer(displayObject.__cacheBitmapData3);
 								displayObject.__cacheBitmapData3.fillRect(displayObject.__cacheBitmapData3.rect, 0);
 							}
 							bitmap3 = displayObject.__cacheBitmapData3;
@@ -1255,6 +1259,17 @@ class DisplayObjectRenderer extends EventDispatcher
 		}
 
 		return updated;
+	}
+
+	@:noCompletion private static function __releaseFramebuffer(bitmapData:BitmapData):Void
+	{
+		if (bitmapData == null) return;
+		bitmapData.isRenderTarget = false;
+		if (bitmapData.__texture == null || bitmapData.__texture.__framebuffer == null) return;
+
+		bitmapData.__texture.dispose();
+		bitmapData.__texture = null;
+		bitmapData.__textureVersion = -1;
 	}
 
 	@:noCompletion private inline function __affineChanged(a:Matrix, b:Matrix, eps = 1e-4):Bool
