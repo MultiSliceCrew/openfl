@@ -208,7 +208,7 @@ class Assets
 		{
 			var hardware = (allowHardwareTextures && Assets.allowHardwareTextures);
 
-			var bitmapData = TextureFit.fromImage(image, true, hardware, id);
+			var bitmapData = TextureFit.fromImage(image, true, hardware, id, allowHardwareTextures);
 
 			bitmapData.getTexture(Lib.current.stage.context3D);
 
@@ -733,7 +733,7 @@ class Assets
 			{
 				var hardware = (allowHardwareTextures && Assets.allowHardwareTextures);
 
-				var bitmapData = TextureFit.fromImage(image, true, hardware, id);
+				var bitmapData = TextureFit.fromImage(image, true, hardware, id, allowHardwareTextures);
 
 				bitmapData.getTexture(Lib.current.stage.context3D);
 
@@ -764,7 +764,7 @@ class Assets
 			{
 				var hardware = (allowHardwareTextures && Assets.allowHardwareTextures);
 
-				var bitmapData = BitmapData.fromImage(image, true, hardware);
+				var bitmapData = TextureFit.fromImage(image, true, hardware, id, allowHardwareTextures);
 
 				#if lime_bgfx
 				bitmapData.getTexture(Lib.current.stage.context3D);

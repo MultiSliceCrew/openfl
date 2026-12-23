@@ -198,8 +198,8 @@ class Context3DRenderer extends DisplayObjectRenderer
 		{
 			if (bitmapData != null)
 			{
-				__textureSizeValue[0] = bitmapData.__textureWidth;
-				__textureSizeValue[1] = bitmapData.__textureHeight;
+				__textureSizeValue[0] = bitmapData.sourceWidth > 0 ? bitmapData.sourceWidth : bitmapData.__textureWidth;
+				__textureSizeValue[1] = bitmapData.sourceHeight > 0 ? bitmapData.sourceHeight : bitmapData.__textureHeight;
 
 				__currentShaderBuffer.addFloatOverride("openfl_TextureSize", __textureSizeValue);
 			}
@@ -226,8 +226,8 @@ class Context3DRenderer extends DisplayObjectRenderer
 			{
 				if (bitmapData != null)
 				{
-					__textureSizeValue[0] = bitmapData.__textureWidth;
-					__textureSizeValue[1] = bitmapData.__textureHeight;
+					__textureSizeValue[0] = bitmapData.sourceWidth > 0 ? bitmapData.sourceWidth : bitmapData.__textureWidth;
+					__textureSizeValue[1] = bitmapData.sourceHeight > 0 ? bitmapData.sourceHeight : bitmapData.__textureHeight;
 
 					__currentShader.__textureSize.value = __textureSizeValue;
 				}

@@ -8,6 +8,119 @@ import openfl.display.Graphics;
 
 @:access(openfl.display.Graphics)
 @:access(openfl.display.BitmapData)
+#if cpp
+@:cppFileCode('
+#include <vector>
+#include <math.h>
+
+static void openfl_texture_fit(const unsigned char *src, int stride, int sw, int sh, unsigned char *dst, int dw, int dh, bool premultiplied)
+{
+	if (dw * 2 == sw && dh * 2 == sh)
+	{
+		for (int y = 0; y < dh; y++)
+		{
+			const unsigned char *a = src + (size_t)(y * 2) * stride;
+			const unsigned char *b = a + stride;
+			unsigned char *out = dst + (size_t)y * dw * 4;
+			for (int x = 0; x < dw; x++, a += 8, b += 8, out += 4)
+			{
+				unsigned int sum = a[3] + a[7] + b[3] + b[7];
+				if (premultiplied || sum == 0 || sum == 1020)
+				{
+					out[0] = (a[0] + a[4] + b[0] + b[4] + 2) >> 2;
+					out[1] = (a[1] + a[5] + b[1] + b[5] + 2) >> 2;
+					out[2] = (a[2] + a[6] + b[2] + b[6] + 2) >> 2;
+				}
+				else
+				{
+					unsigned int half = sum >> 1;
+					out[0] = (a[0] * a[3] + a[4] * a[7] + b[0] * b[3] + b[4] * b[7] + half) / sum;
+					out[1] = (a[1] * a[3] + a[5] * a[7] + b[1] * b[3] + b[5] * b[7] + half) / sum;
+					out[2] = (a[2] * a[3] + a[6] * a[7] + b[2] * b[3] + b[6] * b[7] + half) / sum;
+				}
+				out[3] = (sum + 2) >> 2;
+			}
+		}
+		return;
+	}
+
+	double stepX = (double)sw / dw, stepY = (double)sh / dh;
+	std::vector<int> first(dw), count(dw);
+	std::vector<float> weights;
+	weights.reserve((size_t)sw + dw * 2);
+	for (int x = 0; x < dw; x++)
+	{
+		double from = x * stepX, to = from + stepX;
+		int start = (int)floor(from), end = (int)ceil(to - 1e-9);
+		if (end > sw) end = sw;
+		if (end <= start) end = start + 1;
+		first[x] = start;
+		count[x] = end - start;
+		for (int i = start; i < end; i++)
+		{
+			double left = i > from ? i : from, right = i + 1 < to ? i + 1 : to;
+			weights.push_back((float)((right - left) / stepX));
+		}
+	}
+
+	std::vector<float> line((size_t)dw * 4), total((size_t)dw * 4);
+	int cached = -1;
+	for (int y = 0; y < dh; y++)
+	{
+		double from = y * stepY, to = from + stepY;
+		int start = (int)floor(from), end = (int)ceil(to - 1e-9);
+		if (end > sh) end = sh;
+		if (end <= start) end = start + 1;
+		for (size_t i = 0; i < total.size(); i++) total[i] = 0;
+		for (int row = start; row < end; row++)
+		{
+			if (row != cached)
+			{
+				cached = row;
+				const unsigned char *in = src + (size_t)row * stride;
+				const float *weight = &weights[0];
+				float *out = &line[0];
+				for (int x = 0; x < dw; x++, out += 4)
+				{
+					const unsigned char *p = in + (size_t)first[x] * 4;
+					float r = 0, g = 0, b = 0, a = 0;
+					for (int i = 0; i < count[x]; i++, p += 4)
+					{
+						float w = *weight++;
+						float alpha = p[3] * w;
+						float k = premultiplied ? w : alpha;
+						r += p[0] * k;
+						g += p[1] * k;
+						b += p[2] * k;
+						a += alpha;
+					}
+					out[0] = r;
+					out[1] = g;
+					out[2] = b;
+					out[3] = a;
+				}
+			}
+			double top = row > from ? row : from, bottom = row + 1 < to ? row + 1 : to;
+			float w = (float)((bottom - top) / stepY);
+			for (size_t i = 0; i < total.size(); i++) total[i] += line[i] * w;
+		}
+		unsigned char *out = dst + (size_t)y * dw * 4;
+		const float *in = &total[0];
+		for (int x = 0; x < dw; x++, in += 4, out += 4)
+		{
+			float k = premultiplied ? 1.0f : (in[3] > 0 ? 1.0f / in[3] : 0.0f);
+			for (int c = 0; c < 3; c++)
+			{
+				float v = in[c] * k + 0.5f;
+				out[c] = v > 255 ? 255 : (unsigned char)v;
+			}
+			float v = in[3] + 0.5f;
+			out[3] = v > 255 ? 255 : (unsigned char)v;
+		}
+	}
+}
+')
+#end
 class TextureFit
 {
 	public static var enabled:Bool = true;
@@ -26,6 +139,8 @@ class TextureFit
 	public static var lastFitted(default, null):String = "";
 	public static var sourceSizeOf:Null<(id:String, width:Int, height:Int) -> Null<{width:Int, height:Int}>> = null;
 	public static var declared(default, null):Int = 0;
+
+	public static var detailOf:Null<(id:String, image:Image, width:Int, height:Int) -> Float> = null;
 
 	public static function limit():Int
 	{
@@ -57,44 +172,91 @@ class TextureFit
 		return Math.ceil(width * scale) * Math.ceil(height * scale) * 4.0;
 	}
 
-	public static function fitImage(image:Image, ?id:String):Image
+	public static function fitImage(image:Image, ?id:String, detail:Float = 1):Image
 	{
-		if (image == null || image.buffer == null || image.buffer.data == null || !needsFit(image.width, image.height)) return image;
+		if (!enabled || image == null || image.buffer == null || image.buffer.data == null) return image;
 
-		var max:Int = limitFor(image.width, image.height);
 		var sourceWidth:Int = image.width;
 		var sourceHeight:Int = image.height;
-		var current:Image = image;
+		var max:Int = limitFor(sourceWidth, sourceHeight);
+		var scale:Float = detail > 0 && detail < 1 ? detail : 1;
+		if (max > 0) scale = Math.min(scale, Math.min(max / sourceWidth, max / sourceHeight));
+		if (scale >= 1) return image;
 
-		while (current.width > max * 2 || current.height > max * 2 || ((current.width > max || current.height > max) && canHalve(current, max)))
+		var width:Int = Std.int(Math.max(1, Math.round(sourceWidth * scale)));
+		var height:Int = Std.int(Math.max(1, Math.round(sourceHeight * scale)));
+		if (max > 0)
 		{
-			var half:Null<Image> = halve(current);
-			if (half == null) break;
-			current = half;
+			if (width > max) width = max;
+			if (height > max) height = max;
 		}
+		if (width == sourceWidth && height == sourceHeight) return image;
 
-		if (current.width > max || current.height > max)
-		{
-			var scale:Float = Math.min(max / current.width, max / current.height);
-			var copy:Image = current == image ? image.clone() : current;
-			copy.resize(Std.int(Math.max(1, Math.min(max, Math.floor(current.width * scale)))),
-				Std.int(Math.max(1, Math.min(max, Math.floor(current.height * scale)))));
-			current = copy;
-		}
-
-		if (current == image) return image;
+		var result:Null<Image> = scaleImage(image, width, height);
+		if (result == null) return image;
 
 		#if cpp
 		if (collectAfterFit && sourceWidth * sourceHeight * 4.0 >= 32 * 1024 * 1024) cpp.vm.Gc.run(true);
 		#end
 
 		fitted++;
-		savedBytes += (sourceWidth * sourceHeight - current.width * current.height) * 4.0;
-		lastFitted = (id != null ? id : "image") + ' ${sourceWidth}x${sourceHeight} -> ${current.width}x${current.height}';
+		savedBytes += (sourceWidth * sourceHeight - width * height) * 4.0;
+		lastFitted = (id != null ? id : "image") + ' ${sourceWidth}x${sourceHeight} -> ${width}x${height}';
+		return result;
+	}
+
+	public static function scaleImage(image:Image, width:Int, height:Int):Null<Image>
+	{
+		if (image == null || image.buffer == null || width < 1 || height < 1 || width > image.width || height > image.height) return null;
+
+		var buffer:ImageBuffer = image.buffer;
+		var data:UInt8Array = image.data;
+		if (data == null) return null;
+
+		#if cpp
+		if (buffer.bitsPerPixel == 32 && buffer.format != ARGB32)
+		{
+			var out:UInt8Array = new UInt8Array(width * height * 4);
+			var from:haxe.io.BytesData = data.buffer.getData();
+			var to:haxe.io.BytesData = out.buffer.getData();
+			var start:Int = data.byteOffset + (image.offsetY * buffer.width + image.offsetX) * 4;
+			var stride:Int = buffer.width * 4;
+			var big:Bool = image.width * image.height >= 512 * 512;
+			var input:cpp.ConstPointer<cpp.UInt8> = cast cpp.Pointer.arrayElem(from, start);
+			var output:cpp.Pointer<cpp.UInt8> = cpp.Pointer.arrayElem(to, out.byteOffset);
+			if (start + (image.height - 1) * stride + image.width * 4 > from.length) return null;
+			if (big) cpp.vm.Gc.enterGCFreeZone();
+			untyped __cpp__('openfl_texture_fit({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})', input.raw, stride, image.width, image.height, output.raw, width,
+				height, buffer.premultiplied);
+			if (big) cpp.vm.Gc.exitGCFreeZone();
+			return withPixels(buffer, out, width, height);
+		}
+		#end
+
+		var current:Image = image;
+		while (current.width >= width * 2 && current.height >= height * 2)
+		{
+			var half:Null<Image> = halve(current);
+			if (half == null) break;
+			current = half;
+		}
+		if (current.width != width || current.height != height)
+		{
+			if (current == image) current = image.clone();
+			current.resize(width, height);
+		}
 		return current;
 	}
 
-	public static function fromImage(image:Image, transparent:Bool = true, hardware:Bool = false, ?id:String):BitmapData
+	static function withPixels(like:ImageBuffer, pixels:UInt8Array, width:Int, height:Int):Image
+	{
+		var buffer:ImageBuffer = new ImageBuffer(pixels, width, height, like.bitsPerPixel, like.format);
+		buffer.premultiplied = like.premultiplied;
+		buffer.transparent = like.transparent;
+		return new Image(buffer, 0, 0, width, height);
+	}
+
+	public static function fromImage(image:Image, transparent:Bool = true, hardware:Bool = false, ?id:String, adaptive:Bool = false):BitmapData
 	{
 		if (image == null) return null;
 		var sourceWidth:Int = image.width;
@@ -111,7 +273,13 @@ class TextureFit
 			sourceHeight = declaredSize.height;
 			declared++;
 		}
-		var result:Image = fitImage(image, id);
+		var detail:Float = 1;
+		if (adaptive && detailOf != null && id != null)
+		{
+			detail = try detailOf(id, image, sourceWidth, sourceHeight) catch (_:Dynamic) 1;
+			detail *= sourceWidth / image.width;
+		}
+		var result:Image = fitImage(image, id, detail);
 		var bitmapData:BitmapData = BitmapData.fromImage(result, transparent, hardware);
 		if (bitmapData != null && (result != image || declaredSize != null))
 		{
@@ -186,12 +354,6 @@ class TextureFit
 			+ (pack16 ? ' | 16-bit textures: $packed (saved ${openfl.display.RenderStats.formatBytes(packedSavedBytes)})' : '');
 	}
 
-	static function canHalve(image:Image, max:Int):Bool
-	{
-		return Math.ceil(image.width / 2) <= max && Math.ceil(image.height / 2) <= max && (image.width > max || image.height > max)
-			&& Math.max(image.width / max, image.height / max) > 1.6;
-	}
-
 	static function halve(image:Image):Null<Image>
 	{
 		var width:Int = image.width;
@@ -247,9 +409,6 @@ class TextureFit
 			}
 		}
 
-		var newBuffer:ImageBuffer = new ImageBuffer(out, newWidth, newHeight, buffer.bitsPerPixel, buffer.format);
-		newBuffer.premultiplied = premultiplied;
-		newBuffer.transparent = buffer.transparent;
-		return new Image(newBuffer, 0, 0, newWidth, newHeight);
+		return withPixels(buffer, out, newWidth, newHeight);
 	}
 }

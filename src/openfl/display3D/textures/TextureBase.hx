@@ -51,6 +51,7 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __levelMemory:Array<Int>;
 	@:noCompletion private var __memoryUsage:Int = 0;
 	@:noCompletion private var __statsCounted:Bool = false;
+	@:noCompletion private var __referenced:Bool = false;
 	@:noCompletion private var __width:Int;
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __format:Int;
@@ -74,6 +75,9 @@ class TextureBase extends EventDispatcher
 		__context = context;
 		RenderStats.__textureCreated();
 		__statsCounted = true;
+		#if (cpp && !cppia)
+		cpp.vm.Gc.setFinalizer(this, cpp.Function.fromStaticFunction(__collected));
+		#end
 
 		if (__context.isBGFX)
 		{
@@ -230,6 +234,16 @@ class TextureBase extends EventDispatcher
 		}
 		__levelMemory = null;
 	}
+
+	#if cpp
+	@:noCompletion @:void private static function __collected(texture:TextureBase):Void
+	{
+		if (texture.__statsCounted) RenderStats.__textureDisposed();
+		if (texture.__memoryUsage != 0) RenderStats.__changeMemory(-texture.__memoryUsage);
+		texture.__statsCounted = false;
+		texture.__memoryUsage = 0;
+	}
+	#end
 
 	@:noCompletion private function __setLevelMemory(level:Int, bytes:Int, side:Int = 0):Void
 	{

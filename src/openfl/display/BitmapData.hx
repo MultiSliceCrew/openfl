@@ -428,6 +428,7 @@ class BitmapData implements IBitmapDrawable
 			bitmapData.__textureContext = __textureContext;
 			bitmapData.__textureShared = __textureShared;
 			bitmapData.__isValid = true;
+			if (__texture != null) __texture.__referenced = true;
 		}
 		else
 		{
@@ -1403,6 +1404,7 @@ class BitmapData implements IBitmapDrawable
 		bitmapData.__texture = texture;
 		bitmapData.__textureContext = texture.__textureContext;
 		bitmapData.__textureShared = shared;
+		texture.__referenced = true;
 		bitmapData.__resize(texture.__width, texture.__height);
 		bitmapData.__isValid = true;
 		return bitmapData;
@@ -3271,6 +3273,40 @@ class BitmapData implements IBitmapDrawable
 		this.rect.__transform(bounds, matrix);
 		rect.__expand(bounds.x, bounds.y, bounds.width, bounds.height);
 		Rectangle.__pool.release(bounds);
+	}
+
+	@:access(openfl.display3D.textures.TextureBase)
+	public function takePicture(source:BitmapData):Bool
+	{
+		if (source == null || source == this || !source.__isValid || !__isValid) return false;
+
+		var previous:TextureBase = __texture;
+
+		image = source.image;
+		readable = source.readable;
+		transparent = source.transparent;
+		sourceWidth = source.sourceWidth;
+		sourceHeight = source.sourceHeight;
+
+		__texture = source.__texture;
+		__textureContext = source.__textureContext;
+		__textureVersion = source.__textureVersion;
+		__textureShared = source.__textureShared;
+		__resize(source.width, source.height);
+
+		__surface = null;
+		__framebuffer = null;
+		__framebufferContext = null;
+		__vertexBuffer = null;
+		__vertexBufferData = null;
+		__mipmapDynamic = false;
+
+		source.image = null;
+		source.__texture = null;
+		source.dispose();
+
+		if (previous != null && previous != __texture && !previous.__referenced) previous.dispose();
+		return true;
 	}
 
 	@:noCompletion private function __resize(width:Int, height:Int):Void
