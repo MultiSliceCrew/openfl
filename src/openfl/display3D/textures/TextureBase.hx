@@ -217,6 +217,7 @@ class TextureBase extends EventDispatcher
 			if (__glDepthRenderbuffer != null)
 			{
 				gl.deleteRenderbuffer(__glDepthRenderbuffer);
+				if (__glStencilRenderbuffer == __glDepthRenderbuffer) __glStencilRenderbuffer = null;
 				__glDepthRenderbuffer = null;
 			}
 
@@ -571,6 +572,28 @@ class TextureBase extends EventDispatcher
 		}
 
 		return false;
+	}
+
+	@:noCompletion private function __uploadRows(image:Image, top:Int, bottom:Int):Bool
+	{
+		#if (js && html5)
+		return false;
+		#else
+		if (!__context.isOpenGL || __textureID == null) return false;
+
+		var gl = __context.gl;
+		var buffer = image.buffer;
+		if (__textureTarget != gl.TEXTURE_2D || buffer.bitsPerPixel != 32 || buffer.data == null) return false;
+		if (__memoryWidth != buffer.width || __memoryHeight != buffer.height) return false;
+
+		var stride = buffer.width * 4;
+		__context.__bindGLTexture2D(__textureID);
+		gl.texSubImage2D(__textureTarget, 0, 0, top, buffer.width, bottom - top, __format, gl.UNSIGNED_BYTE,
+			buffer.data.subarray(top * stride, bottom * stride));
+		__context.__bindGLTexture2D(null);
+		if (__samplerState != null) __samplerState.mipmapGenerated = false;
+		return true;
+		#end
 	}
 
 	@:noCompletion private function __uploadFromImage(image:Image):Void

@@ -215,6 +215,9 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __textureContext:RenderContext;
 	@:noCompletion private var __textureHeight:Int;
 	@:noCompletion private var __mipmapDynamic:Bool = false;
+	@:noCompletion private var __changedTop:Int = 0;
+	@:noCompletion private var __changedBottom:Int = 0;
+	@:noCompletion private var __changedVersion:Int = -1;
 	@:noCompletion private var __textureVersion:Int;
 	@:noCompletion private var __textureWidth:Int;
 	@:noCompletion private var __textureShared:Bool = true;
@@ -647,7 +650,9 @@ class BitmapData implements IBitmapDrawable
 			default: return;
 		}
 
+		var version = image.version;
 		image.copyChannel(sourceBitmapData.image, sourceRect.__toLimeRectangle(), destPoint.__toLimeVector2(), sourceChannel, destChannel);
+		__changedRows(version, destPoint.y, sourceRect.height);
 	}
 
 	/**
@@ -702,8 +707,10 @@ class BitmapData implements IBitmapDrawable
 			__tempVector.y = alphaPoint.y;
 		}
 
+		var version = image.version;
 		image.copyPixels(sourceBitmapData.image, sourceRect.__toLimeRectangle(), destPoint.__toLimeVector2(),
 			alphaBitmapData != null ? alphaBitmapData.image : null, alphaPoint != null ? __tempVector : null, mergeAlpha);
+		__changedRows(version, destPoint.y, sourceRect.height);
 	}
 
 	/**
@@ -2223,6 +2230,16 @@ class BitmapData implements IBitmapDrawable
 		ImageCanvasUtil.sync(image, false);
 		#end
 
+		if (image != null
+			&& __textureVersion >= 0
+			&& image.version > __textureVersion
+			&& __changedVersion == image.version
+			&& __texture.__framebuffer == null
+			&& __uploadChangedRows())
+		{
+			__textureVersion = image.version;
+		}
+
 		if (image != null && image.version > __textureVersion && __texture.__framebuffer == null)
 		{
 			if (__surface != null)
@@ -2872,7 +2889,9 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable) return;
 
+		var version = image.version;
 		image.setPixel(x, y, color, ARGB32);
+		__changedRows(version, y, 1);
 	}
 
 	/**
@@ -2912,7 +2931,9 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable) return;
 
+		var version = image.version;
 		image.setPixel32(x, y, color, ARGB32);
+		__changedRows(version, y, 1);
 	}
 
 	/**
@@ -2941,7 +2962,9 @@ class BitmapData implements IBitmapDrawable
 		var length = (rect.width * rect.height * 4);
 		if (byteArray.bytesAvailable < length) throw new Error("End of file was encountered.", 2030);
 
+		var version = image.version;
 		image.setPixels(rect.__toLimeRectangle(), byteArray, ARGB32, byteArray.endian);
+		__changedRows(version, rect.y, rect.height);
 	}
 
 	/**
@@ -3214,8 +3237,57 @@ class BitmapData implements IBitmapDrawable
 		}
 		else if (readable)
 		{
+			var version = image.version;
 			image.fillRect(rect.__toLimeRectangle(), color, ARGB32);
+			__changedRows(version, rect.y, rect.height);
 		}
+	}
+
+	/**
+		Remembers which rows changed, so only they are sent to the GPU again. Changes made in any other way
+		do not match the version here, and then the whole picture is sent.
+	**/
+	@:noCompletion private function __changedRows(before:Int, y:Float, height:Float):Void
+	{
+		if (image.version == before) return;
+
+		var top = Std.int(Math.max(0, Math.min(this.height, Math.ffloor(y))));
+		var bottom = Std.int(Math.max(0, Math.min(this.height, Math.fceil(y + height))));
+
+		if (before == __textureVersion)
+		{
+			__changedTop = top;
+			__changedBottom = bottom;
+		}
+		else if (before == __changedVersion)
+		{
+			if (top < __changedTop) __changedTop = top;
+			if (bottom > __changedBottom) __changedBottom = bottom;
+		}
+		else
+		{
+			return;
+		}
+
+		__changedVersion = image.version;
+	}
+
+	@:noCompletion private function __uploadChangedRows():Bool
+	{
+		#if ((js && html5) || flash)
+		return false;
+		#else
+		if (__changedBottom <= __changedTop) return true;
+		if ((__changedBottom - __changedTop) * 4 > height * 3) return false;
+		if (!image.premultiplied && image.transparent) return false;
+		if (image.offsetX != 0 || image.offsetY != 0 || image.buffer.width != __textureWidth || image.buffer.height != __textureHeight) return false;
+
+		if (__surface != null) __surface.flush();
+		if (!__texture.__uploadRows(image, __changedTop, __changedBottom)) return false;
+
+		RenderStats.__countUpload(image.buffer.width, __changedBottom - __changedTop);
+		return true;
+		#end
 	}
 
 	@:noCompletion private inline function __fromBase64(base64:String, type:String, hardware:Bool = false):Void

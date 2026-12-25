@@ -1580,6 +1580,11 @@ class OpenGLContext3D implements openfl.display3D.IContext3D
 				width = multiBufferTexture.__width;
 				height = multiBufferTexture.__height;
 			}
+			else
+			{
+				width = parent.__state.renderToTexture.__width;
+				height = parent.__state.renderToTexture.__height;
+			}
 
 			__setGLViewport(0, 0, width, height);
 		}
