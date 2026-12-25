@@ -306,6 +306,7 @@ class Shader
 	@:noCompletion private var __textureCoord:ShaderParameter<Float>;
 	@:noCompletion private var __texture:ShaderInput<BitmapData>;
 	@:noCompletion private var __textureSize:ShaderParameter<Float>;
+	@:noCompletion private var __upscaling:ShaderParameter<Float>;
 	@:noCompletion private var __fieldList:Array<String> = null;
 	@:noCompletion private var __processOnly:Bool = false;
 	@:noCompletion private var __processedFragmentSource:String = '';
@@ -662,6 +663,11 @@ class Shader
 
 		// #version must be the first directive and cannot be repeated,
 		// while #extension directives must be before any non-preprocessor tokens.
+
+		if (isFragment && (standardDerivativesSupported || gles3 || (__glVersion != "100" && __glVersion.indexOf("es") < 0)))
+		{
+			extensions += "#define OPENFL_DERIVATIVES\n";
+		}
 
 		var prefix = "#version "
 			+ (gles3 ? "300 es" : __glVersion)
@@ -1057,6 +1063,7 @@ class Shader
 								case "openfl_Position": __position = parameter;
 								case "openfl_TextureCoord": __textureCoord = parameter;
 								case "openfl_TextureSize": __textureSize = parameter;
+								case "openfl_Upscaling": __upscaling = parameter;
 								case "openfl_BlendBitmapTransform": __blendBitmapTransform = parameter;
 								case "openfl_BlendBitmapMergeTransform": __blendBitmapMergeTransform = parameter;
 								default:

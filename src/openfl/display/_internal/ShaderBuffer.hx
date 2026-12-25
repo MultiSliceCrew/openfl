@@ -4,6 +4,7 @@ import lime.graphics.opengl.GLBuffer;
 import lime.utils.Float32Array;
 import openfl.display.BitmapData;
 import openfl.display.GraphicsShader;
+import openfl.display.RenderQuality;
 import openfl.display.ShaderInput;
 import openfl.display.ShaderParameter;
 import openfl.display3D.Context3DBlendTarget;
@@ -11,6 +12,7 @@ import openfl.display3D.Context3DMipFilter;
 import openfl.display3D.Context3DTextureFilter;
 import openfl.display3D.Context3DWrapMode;
 
+@:access(openfl.display.RenderQuality)
 @:access(openfl.display.Shader)
 @SuppressWarnings("checkstyle:FieldDocComment")
 class ShaderBuffer
@@ -122,6 +124,12 @@ class ShaderBuffer
 
 		var blendInput = shader.__bitmap != null ? shader.__bitmap : shader.__texture;
 		blendTarget = blendInput != null ? blendInput.blendTarget : null;
+
+		if (shader.__upscaling != null)
+		{
+			shader.__upscaling.value = blendInput != null
+				&& blendInput.filter != NEAREST ? RenderQuality.__upscalingValue : RenderQuality.__noUpscalingValue;
+		}
 
 		inputCount = shader.__inputBitmapData.length;
 		var input:ShaderInput<BitmapData>;

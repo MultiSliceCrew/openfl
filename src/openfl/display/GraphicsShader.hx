@@ -44,6 +44,7 @@ class GraphicsShader extends Shader
 
 		uniform bool openfl_HasColorTransform;
 		uniform vec2 openfl_TextureSize;
+		uniform float openfl_Upscaling;
 		uniform bool sampleAttachment;
 		uniform sampler2D bitmap;
 		uniform sampler2D openfl_BlendBitmap;
@@ -383,9 +384,55 @@ class GraphicsShader extends Shader
 
 		}
 
+		vec4 openfl_sample(sampler2D bitmap, vec2 coord) {
+
+			#ifdef OPENFL_DERIVATIVES
+			if (openfl_Upscaling > 0.0 && coord == openfl_TextureCoordv) {
+
+				vec2 pace = max(abs(dFdx(openfl_TextureCoordv)), abs(dFdy(openfl_TextureCoordv))) * openfl_TextureSize;
+
+				if (max(pace.x, pace.y) < 0.95) {
+
+					vec2 place = coord * openfl_TextureSize;
+					vec2 base = floor(place - 0.5) + 0.5;
+					vec2 f = place - base;
+					vec2 g = 1.0 - f;
+					vec2 w0 = -openfl_Upscaling * f * g * g;
+					vec2 w3 = -openfl_Upscaling * f * f * g;
+					vec2 w2 = f * f * (3.0 - 2.0 * f) + openfl_Upscaling * f * g * g;
+					vec2 middle = 1.0 - w0 - w3;
+					vec2 texel = 1.0 / openfl_TextureSize;
+					vec2 center = (base + w2 / middle) * texel;
+					vec2 before = (base - 1.0) * texel;
+					vec2 after = (base + 2.0) * texel;
+
+					vec4 c = texture2D(bitmap, center);
+					vec4 u = texture2D(bitmap, vec2(center.x, before.y));
+					vec4 d = texture2D(bitmap, vec2(center.x, after.y));
+					vec4 l = texture2D(bitmap, vec2(before.x, center.y));
+					vec4 r = texture2D(bitmap, vec2(after.x, center.y));
+
+					float wc = middle.x * middle.y;
+					float wu = middle.x * w0.y;
+					float wd = middle.x * w3.y;
+					float wl = w0.x * middle.y;
+					float wr = w3.x * middle.y;
+
+					vec4 mixed = (c * wc + u * wu + d * wd + l * wl + r * wr) / (wc + wu + wd + wl + wr);
+					return clamp(mixed, min(c, min(min(u, d), min(l, r))), max(c, max(max(u, d), max(l, r))));
+
+				}
+
+			}
+			#endif
+
+			return texture2D(bitmap, coord);
+
+		}
+
 		vec4 openfl_texture2D(sampler2D bitmap, vec2 coord) {
 
-			vec4 color = texture2D (bitmap, coord);
+			vec4 color = openfl_sample (bitmap, coord);
 
 			if (color.a == 0.0) {
 

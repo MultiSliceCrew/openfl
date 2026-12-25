@@ -29,6 +29,18 @@ class RenderQuality
 	public static var mipmapsForDynamic:Bool = false;
 
 	/**
+		Redraws the detail of smoothed bitmaps that are drawn bigger than their real size, from `0` (off, the
+		default) to `1`. The GPU normally blends the four nearest pixels, which looks blurry when art made for
+		720p fills a 1080p or 1440p screen. This uses a Catmull-Rom curve over sixteen pixels instead, read with
+		five samples and kept inside the range of those samples so outlines do not get halos. `0.75` is a good
+		value.
+
+		It only costs GPU time where a bitmap is really enlarged. Bitmaps without smoothing, such as pixel art,
+		do not change. It works in every shader made from `GraphicsShader`, for the pixel a shader is drawing.
+	**/
+	public static var upscaling(default, set):Float = 0;
+
+	/**
 		Sharpens the finished picture, from `0` (off, the default) to `1`. Art drawn bigger than its real size,
 		like a 720p game on a 1080p or 1440p screen, gets its edges back. It follows the contrast of each spot,
 		so edges that are already hard do not get halos. Costs one full screen pass on the GPU.
@@ -51,6 +63,8 @@ class RenderQuality
 	**/
 	public static var anySizeMipmaps(get, never):Bool;
 
+	@:noCompletion private static var __upscalingValue:Array<Float> = [0];
+	@:noCompletion private static var __noUpscalingValue:Array<Float> = [0];
 	@:noCompletion private static var __supportChecked:Bool = false;
 	@:noCompletion private static var __anySize:Bool = false;
 	@:noCompletion private static var __available:Bool = false;
@@ -78,6 +92,19 @@ class RenderQuality
 		if (value != sharpness)
 		{
 			sharpness = value;
+			__invalidate();
+		}
+		return value;
+	}
+
+	@:noCompletion private static function set_upscaling(value:Float):Float
+	{
+		if (!(value > 0)) value = 0;
+		if (value > 1) value = 1;
+		if (value != upscaling)
+		{
+			upscaling = value;
+			__upscalingValue[0] = value;
 			__invalidate();
 		}
 		return value;
