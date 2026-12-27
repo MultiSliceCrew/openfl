@@ -3211,7 +3211,7 @@ class TextField extends InteractiveObject
 		{
 			if (__caretIndex != __selectionIndex && !displayAsPassword)
 			{
-				Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+				Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 			}
 		}
 	}
@@ -3481,7 +3481,7 @@ class TextField extends InteractiveObject
 				{
 					if (__caretIndex != __selectionIndex && !displayAsPassword)
 					{
-						Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+						Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 					}
 				}
 
@@ -3490,7 +3490,7 @@ class TextField extends InteractiveObject
 				{
 					if (__caretIndex != __selectionIndex && !displayAsPassword)
 					{
-						Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+						Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 
 						replaceSelectedText("");
 
@@ -3514,15 +3514,15 @@ class TextField extends InteractiveObject
 			case V:
 				if (#if mac modifier.metaKey #else modifier.ctrlKey && !modifier.altKey #end)
 				{
-					if (Clipboard.text != null)
+					if (Clipboard.hasText())
 					{
-						var te = new TextEvent(TextEvent.TEXT_INPUT, true, true, Clipboard.text);
+						var te = new TextEvent(TextEvent.TEXT_INPUT, true, true, Clipboard.getText());
 
 						dispatchEvent(te);
 
 						if (!te.isDefaultPrevented())
 						{
-							__replaceSelectedText(Clipboard.text, true);
+							__replaceSelectedText(Clipboard.getText(), true);
 
 							#if openfl_pool_events
 							var changeEvent = Event.__pool.get();
