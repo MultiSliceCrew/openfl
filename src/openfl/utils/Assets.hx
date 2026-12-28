@@ -149,7 +149,9 @@ class Assets
 			{
 				if (Lib.current.stage.context3D.isASTCSupported())
 				{
-					var bitmapData = BitmapData.fromTexture(Lib.current.stage.context3D.createASTCTexture(LimeAssets.getBytes(textureID)), false);
+					var bytes = LimeAssets.getBytes(textureID);
+					var bitmapData = BitmapData.fromTexture(Lib.current.stage.context3D.createASTCTexture(bytes), false);
+					if (bitmapData != null) bitmapData.opaqueArea = OpaqueArea.fromASTC(bytes);
 
 					if (useCache && cache.enabled)
 					{
@@ -586,7 +588,9 @@ class Assets
 
 						var texture = Lib.current.stage.context3D.createASTCTexture(bytes);
 
-						return BitmapData.fromTexture(texture, false);
+						var bitmapData = BitmapData.fromTexture(texture, false);
+						if (bitmapData != null) bitmapData.opaqueArea = OpaqueArea.fromASTC(bytes);
+						return bitmapData;
 					});
 
 					work.onComplete(function(bitmapData:BitmapData):Void
@@ -617,6 +621,7 @@ class Assets
 						if (bytes != null)
 						{
 							var bitmapData = BitmapData.fromTexture(Lib.current.stage.context3D.createASTCTexture(bytes), false);
+							if (bitmapData != null) bitmapData.opaqueArea = OpaqueArea.fromASTC(bytes);
 
 							if (useCache && cache.enabled)
 							{

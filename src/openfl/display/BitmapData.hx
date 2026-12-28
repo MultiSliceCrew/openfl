@@ -36,6 +36,7 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.Future;
 import openfl.utils.Object;
+import openfl.utils.OpaqueArea;
 #if (js && html5)
 import js.html.CanvasElement;
 #end
@@ -165,6 +166,15 @@ class BitmapData implements IBitmapDrawable
 	public var sourceWidth:Int = 0;
 
 	public var sourceHeight:Int = 0;
+
+	/**
+		The parts of the image that have something to draw, for images that were loaded with a lot of nothing in them.
+		It is `null` when it isn't known, and after the pixels change.
+	**/
+	public var opaqueArea(get, set):Null<OpaqueArea>;
+
+	@:noCompletion private var __opaqueArea:Null<OpaqueArea> = null;
+	@:noCompletion private var __opaqueVersion:Int = 0;
 
 	/**
 	 * Defines wether the GPU texture of this Bitmap will be a render target.
@@ -3138,6 +3148,7 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private function __drawGL(source:IBitmapDrawable, renderer:Context3DRenderer, enableDepthAndStencil:Bool = true):Void
 	{
 		var context = renderer.__context3D;
+		__opaqueArea = null;
 
 		var cacheRTT = context.__state.renderToTexture;
 		var cacheRTTDepthStencil = context.__state.renderToTextureDepthStencil;
@@ -3179,6 +3190,7 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private function __fillRect(rect:Rectangle, color:Int, allowFramebuffer:Bool):Void
 	{
+		__opaqueArea = null;
 		if (rect == null) return;
 
 		if (transparent && (color & 0xFF000000) == 0)
@@ -3359,6 +3371,7 @@ class BitmapData implements IBitmapDrawable
 		transparent = source.transparent;
 		sourceWidth = source.sourceWidth;
 		sourceHeight = source.sourceHeight;
+		opaqueArea = source.opaqueArea;
 
 		__texture = source.__texture;
 		__textureContext = source.__textureContext;
@@ -3379,6 +3392,18 @@ class BitmapData implements IBitmapDrawable
 
 		if (previous != null && previous != __texture && !previous.__referenced) previous.dispose();
 		return true;
+	}
+
+	@:noCompletion private function get_opaqueArea():Null<OpaqueArea>
+	{
+		if (__opaqueArea != null && image != null && image.version != __opaqueVersion) __opaqueArea = null;
+		return __opaqueArea;
+	}
+
+	@:noCompletion private function set_opaqueArea(value:Null<OpaqueArea>):Null<OpaqueArea>
+	{
+		if (image != null) __opaqueVersion = image.version;
+		return __opaqueArea = value;
 	}
 
 	@:noCompletion private function __resize(width:Int, height:Int):Void

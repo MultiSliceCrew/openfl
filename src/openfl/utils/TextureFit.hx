@@ -286,6 +286,7 @@ class TextureFit
 			bitmapData.sourceWidth = sourceWidth;
 			bitmapData.sourceHeight = sourceHeight;
 		}
+		if (bitmapData != null && transparent) bitmapData.opaqueArea = OpaqueArea.fromImage(result);
 		return bitmapData;
 	}
 

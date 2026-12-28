@@ -384,16 +384,16 @@ class GraphicsShader extends Shader
 
 		}
 
-		vec4 openfl_sample(sampler2D bitmap, vec2 coord) {
+		vec4 openfl_sampleSized(sampler2D bitmap, vec2 coord, vec2 size) {
 
 			#ifdef OPENFL_DERIVATIVES
-			if (openfl_Upscaling > 0.0 && coord == openfl_TextureCoordv) {
+			if (openfl_Upscaling > 0.0 && size.x > 0.0 && coord == openfl_TextureCoordv) {
 
-				vec2 pace = max(abs(dFdx(openfl_TextureCoordv)), abs(dFdy(openfl_TextureCoordv))) * openfl_TextureSize;
+				vec2 pace = max(abs(dFdx(openfl_TextureCoordv)), abs(dFdy(openfl_TextureCoordv))) * size;
 
 				if (max(pace.x, pace.y) < 0.95) {
 
-					vec2 place = coord * openfl_TextureSize;
+					vec2 place = coord * size;
 					vec2 base = floor(place - 0.5) + 0.5;
 					vec2 f = place - base;
 					vec2 g = 1.0 - f;
@@ -401,7 +401,7 @@ class GraphicsShader extends Shader
 					vec2 w3 = -openfl_Upscaling * f * f * g;
 					vec2 w2 = f * f * (3.0 - 2.0 * f) + openfl_Upscaling * f * g * g;
 					vec2 middle = 1.0 - w0 - w3;
-					vec2 texel = 1.0 / openfl_TextureSize;
+					vec2 texel = 1.0 / size;
 					vec2 center = (base + w2 / middle) * texel;
 					vec2 before = (base - 1.0) * texel;
 					vec2 after = (base + 2.0) * texel;
@@ -427,6 +427,12 @@ class GraphicsShader extends Shader
 			#endif
 
 			return texture2D(bitmap, coord);
+
+		}
+
+		vec4 openfl_sample(sampler2D bitmap, vec2 coord) {
+
+			return openfl_sampleSized(bitmap, coord, openfl_TextureSize);
 
 		}
 
