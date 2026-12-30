@@ -18,25 +18,25 @@ import lime.text.harfbuzz.HBScript;
 class TextLayout
 {
 	@:noCompletion private static inline var FT_LOAD_DEFAULT:Int = 0;
-	@:noCompletion private static inline var FT_LOAD_NO_SCALE:Int = 1;
-	@:noCompletion private static inline var FT_LOAD_NO_HINTING:Int = 2;
-	@:noCompletion private static inline var FT_LOAD_RENDER:Int = 4;
-	@:noCompletion private static inline var FT_LOAD_NO_BITMAP:Int = 8;
-	@:noCompletion private static inline var FT_LOAD_VERTICAL_LAYOUT:Int = 16;
-	@:noCompletion private static inline var FT_LOAD_FORCE_AUTOHINT:Int = 32;
-	@:noCompletion private static inline var FT_LOAD_CROP_BITMAP:Int = 64;
-	@:noCompletion private static inline var FT_LOAD_PEDANTIC:Int = 128;
-	@:noCompletion private static inline var FT_LOAD_IGNORE_GLOBAL_ADVANCE_WIDTH:Int = 256;
-	@:noCompletion private static inline var FT_LOAD_NO_RECURSE:Int = 512;
-	@:noCompletion private static inline var FT_LOAD_IGNORE_TRANSFORM:Int = 1024;
-	@:noCompletion private static inline var FT_LOAD_MONOCHROME:Int = 2048;
-	@:noCompletion private static inline var FT_LOAD_LINEAR_DESIGN:Int = 4096;
-	@:noCompletion private static inline var FT_LOAD_NO_AUTOHINT:Int = 8192;
-	@:noCompletion private static inline var FT_LOAD_COLOR:Int = 16384;
-	@:noCompletion private static inline var FT_LOAD_COMPUTE_METRICS:Int = 32768;
-	@:noCompletion private static inline var FT_LOAD_BITMAP_METRICS_ONLY:Int = 65536;
+	@:noCompletion private static inline var FT_LOAD_NO_SCALE:Int = 1 << 0;
+	@:noCompletion private static inline var FT_LOAD_NO_HINTING:Int = 1 << 1;
+	@:noCompletion private static inline var FT_LOAD_RENDER:Int = 1 << 2;
+	@:noCompletion private static inline var FT_LOAD_NO_BITMAP:Int = 1 << 3;
+	@:noCompletion private static inline var FT_LOAD_VERTICAL_LAYOUT:Int = 1 << 4;
+	@:noCompletion private static inline var FT_LOAD_FORCE_AUTOHINT:Int = 1 << 5;
+	@:noCompletion private static inline var FT_LOAD_CROP_BITMAP:Int = 1 << 6;
+	@:noCompletion private static inline var FT_LOAD_PEDANTIC:Int = 1 << 7;
+	@:noCompletion private static inline var FT_LOAD_IGNORE_GLOBAL_ADVANCE_WIDTH:Int = 1 << 9;
+	@:noCompletion private static inline var FT_LOAD_NO_RECURSE:Int = 1 << 10;
+	@:noCompletion private static inline var FT_LOAD_IGNORE_TRANSFORM:Int = 1 << 11;
+	@:noCompletion private static inline var FT_LOAD_MONOCHROME:Int = 1 << 12;
+	@:noCompletion private static inline var FT_LOAD_LINEAR_DESIGN:Int = 1 << 13;
+	@:noCompletion private static inline var FT_LOAD_NO_AUTOHINT:Int = 1 << 15;
+	@:noCompletion private static inline var FT_LOAD_COLOR:Int = 1 << 20;
+	@:noCompletion private static inline var FT_LOAD_COMPUTE_METRICS:Int = 1 << 21;
+	@:noCompletion private static inline var FT_LOAD_BITMAP_METRICS_ONLY:Int = 1 << 22;
 	@:noCompletion private static inline var FT_LOAD_TARGET_NORMAL:Int = (0 & 15) << 16;
-	@:noCompletion private static inline var FT_LOAD_TARGET_LIGHT:Int = ((((0 & 15) << 16) & 15) << 16);
+	@:noCompletion private static inline var FT_LOAD_TARGET_LIGHT:Int = (1 & 15) << 16;
 
 	public var autoHint:Bool;
 	public var direction(get, set):TextDirection;
@@ -111,10 +111,7 @@ class TextLayout
 
 				if (autoHint)
 				{
-					// TODO: Investigate FreeType hinting used in HB. The FT_LOAD_FORCE_AUTOHINT
-					// flag caused glyph spacing inconsistencies on certain fonts. Is it necessary to have
-					// enabled in certain cases?
-					__hbFont.loadFlags = /*FT_LOAD_FORCE_AUTOHINT |*/ FT_LOAD_TARGET_LIGHT;
+					__hbFont.loadFlags = FT_LOAD_NO_AUTOHINT;
 				}
 			}
 			else

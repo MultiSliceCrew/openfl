@@ -94,6 +94,7 @@ class TextEngine
 	@:noCompletion private var __textFormat:TextFormat;
 	@:noCompletion private var __textLayout:TextLayout;
 	@:noCompletion private var __texture:GLTexture;
+	@:noCompletion private var __textWidthWithIndents:Float;
 	@:noCompletion private var __useIntAdvances:Null<Bool>;
 	@:noCompletion private var __useLetterSpacing:Null<Bool>;
 
@@ -113,6 +114,7 @@ class TextEngine
 
 		bounds = new Rectangle(0, 0, 0, 0);
 		textBounds = new Rectangle(0, 0, 0, 0);
+		__textWidthWithIndents = 0;
 
 		type = TextFieldType.DYNAMIC;
 		autoSize = TextFieldAutoSize.NONE;
@@ -205,6 +207,13 @@ class TextEngine
 			}
 		}
 
+		if (name != null
+			&& __missingFontFiles.exists(name)
+			&& #if sys (name.indexOf(".") == -1 || !sys.FileSystem.exists(name)) #else true #end)
+		{
+			return null;
+		}
+
 		var font = Font.fromFile(name);
 
 		if (font != null)
@@ -276,7 +285,11 @@ class TextEngine
 
 		// don't add 4 to bounds.width and bounds.height here because the + 4
 		// is already included from a previous calculation
-		textBounds.setTo(Math.max(x - 2, 0), Math.max(y - 2, 0), Math.min(textWidth + 4, bounds.width), Math.min(textHeight + 4, bounds.height));
+		var textBoundsX = Math.max(x - 2, 0);
+		var textBoundsY = Math.max(y - 2, 0);
+		var textBoundsWidth = Math.max(Math.min(__textWidthWithIndents + 4, bounds.width - textBoundsX), 0);
+		var textBoundsHeight = Math.max(Math.min(textHeight + 4, bounds.height - textBoundsY), 0);
+		textBounds.setTo(textBoundsX, textBoundsY, textBoundsWidth, textBoundsHeight);
 	}
 
 	@:noCompletion private static function initializeDefaultFonts():Void
@@ -432,33 +445,41 @@ class TextEngine
 
 			__defaultFonts.set("_typewriter", new DefaultFontSet(typewriter, typewriterBold, typewriterItalic, typewriterBoldItalic));
 			#elseif linux
-			__defaultFonts.set("_sans",
-				new DefaultFontSet(processFontList([new Process("fc-match", ["sans", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["sans:weight=bold", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["sans:slant=italic", "-f%{file}"]).stdout.readLine()]), processFontList([
-						new Process("fc-match", ["sans:weight=bold:slant=italic", "-f%{file}"]).stdout.readLine()
-					])));
+			function findSystemFont(pattern:String):Font
+			{
+				var path:String = null;
+				try
+				{
+					var process = new Process("fc-match", [pattern, "-f%{file}"]);
+					path = process.stdout.readLine();
+					process.exitCode();
+					process.close();
+				}
+				catch (e:Dynamic) {}
+				return path != null ? findFont(path) : null;
+			}
 
-			__defaultFonts.set("_serif",
-				new DefaultFontSet(processFontList([new Process("fc-match", ["serif", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["serif:weight=bold", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["serif:slant=italic", "-f%{file}"]).stdout.readLine()]), processFontList([
-						new Process("fc-match", ["serif:weight=bold:slant=italic", "-f%{file}"]).stdout.readLine()
-					])));
-
-			__defaultFonts.set("_typewriter",
-				new DefaultFontSet(processFontList([new Process("fc-match", ["mono", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["mono:weight=bold", "-f%{file}"]).stdout.readLine()]),
-					processFontList([new Process("fc-match", ["mono:slant=italic", "-f%{file}"]).stdout.readLine()]), processFontList([
-						new Process("fc-match", ["mono:weight=bold:slant=italic", "-f%{file}"]).stdout.readLine()
-					])));
+			for (family in [["_sans", "sans"], ["_serif", "serif"], ["_typewriter", "mono"]])
+			{
+				var pattern = family[1];
+				__defaultFonts.set(family[0],
+					new DefaultFontSet(findSystemFont(pattern), findSystemFont(pattern + ":weight=bold"), findSystemFont(pattern + ":slant=italic"),
+						findSystemFont(pattern + ":weight=bold:slant=italic")));
+			}
 			#elseif android
-			__defaultFonts.set("_sans", new DefaultFontSet(findFont(systemFontDirectory + "/DroidSans.ttf")));
-			__defaultFonts.set("_serif", new DefaultFontSet(processFontList([
-				systemFontDirectory + "/DroidSerif-Regular.ttf",
-				systemFontDirectory + "/NotoSerif-Regular.ttf"
-			])));
-			__defaultFonts.set("_typewriter", new DefaultFontSet(findFont(systemFontDirectory + "/DroidSansMono.ttf")));
+			function findSystemFonts(names:Array<String>):Font
+			{
+				return processFontList([for (name in names) systemFontDirectory + "/" + name + ".ttf"]);
+			}
+
+			__defaultFonts.set("_sans",
+				new DefaultFontSet(findSystemFonts(["RobotoStatic-Regular", "Roboto-Regular", "DroidSans", "NotoSans-Regular"]),
+					findSystemFonts(["Roboto-Bold", "DroidSans-Bold", "NotoSans-Bold"]), findSystemFonts(["Roboto-Italic", "NotoSans-Italic"]),
+					findSystemFonts(["Roboto-BoldItalic", "NotoSans-BoldItalic"])));
+			__defaultFonts.set("_serif",
+				new DefaultFontSet(findSystemFonts(["NotoSerif-Regular", "DroidSerif-Regular"]), findSystemFonts(["NotoSerif-Bold", "DroidSerif-Bold"]),
+					findSystemFonts(["NotoSerif-Italic", "DroidSerif-Italic"]), findSystemFonts(["NotoSerif-BoldItalic", "DroidSerif-BoldItalic"])));
+			__defaultFonts.set("_typewriter", new DefaultFontSet(findSystemFonts(["DroidSansMono", "CutiveMono", "NotoSansMono-Regular"])));
 			#else
 			__defaultFonts.set("_sans", new DefaultFontSet(findFont("Noto Sans Regular")));
 			__defaultFonts.set("_serif", new DefaultFontSet(findFont("Noto Serif Regular")));
@@ -593,8 +614,6 @@ class TextEngine
 		#if (js && html5)
 		return findFontVariant(format);
 		#elseif lime_cffi
-		initializeDefaultFonts();
-
 		var instance:Font = null;
 
 		if (format != null && format.font != null)
@@ -615,6 +634,14 @@ class TextEngine
 
 			instance = findFontVariant(format);
 			if (instance != null) return instance;
+
+			if (__defaultFonts == null)
+			{
+				initializeDefaultFonts();
+
+				instance = findFontVariant(format);
+				if (instance != null) return instance;
+			}
 
 			Font.missingFonts.set(format.font, (Font.missingFonts.exists(format.font) ? Font.missingFonts.get(format.font) : 0) + 1);
 
@@ -696,8 +723,12 @@ class TextEngine
 
 		textWidth = 0;
 		textHeight = 0;
+		__textWidthWithIndents = 0;
 		numLines = 1;
 		maxScrollH = 0;
+		var textWidthWithWhitespace = 0.0;
+		var currentLineWidthWithIndents = 0.0;
+		var currentLineWidthWithWhitespace = 0.0;
 
 		var lastIndex = layoutGroups.length - 1;
 		for (i in 0...layoutGroups.length)
@@ -716,13 +747,14 @@ class TextEngine
 				lineDescents.push(currentLineDescent);
 				lineLeadings.push(currentLineLeading != null ? currentLineLeading : 0);
 				lineHeights.push(currentLineHeight);
-				lineWidths.push(currentLineWidth);
+				lineWidths.push(currentLineWidthWithIndents);
 
 				currentLineAscent = 0;
 				currentLineDescent = 0;
 				currentLineLeading = null;
 				currentLineHeight = 0;
 				currentLineWidth = 0;
+				currentLineWidthWithIndents = 0;
 
 				numLines++;
 			}
@@ -740,11 +772,38 @@ class TextEngine
 			}
 
 			currentLineHeight = Math.max(currentLineHeight, group.height);
-			currentLineWidth = group.offsetX - 2 + group.width;
+			currentLineWidth = group.width + group.offsetX - 2;
+			if (group.format.leftMargin != null)
+			{
+				currentLineWidth -= group.format.leftMargin;
+			}
+			if (group.format.blockIndent != null)
+			{
+				currentLineWidth -= group.format.blockIndent;
+			}
+			if (group.firstLineOfParagraph && group.format.indent != null)
+			{
+				currentLineWidth -= group.format.indent;
+			}
+			currentLineWidthWithIndents = group.width + group.offsetX - 2;
+
+			currentLineWidthWithWhitespace = currentLineWidthWithIndents;
+			if (autoSize != NONE && group.format.rightMargin != null)
+			{
+				currentLineWidthWithWhitespace += group.format.rightMargin;
+			}
 
 			if (currentLineWidth > textWidth)
 			{
 				textWidth = currentLineWidth;
+			}
+			if (currentLineWidthWithIndents > __textWidthWithIndents)
+			{
+				__textWidthWithIndents = currentLineWidthWithIndents;
+			}
+			if (currentLineWidthWithWhitespace > textWidthWithWhitespace)
+			{
+				textWidthWithWhitespace = currentLineWidthWithWhitespace;
 			}
 
 			currentTextHeight = Math.ceil(group.offsetY - 2 + group.ascent + group.descent);
@@ -797,7 +856,7 @@ class TextEngine
 		lineDescents.push(currentLineDescent);
 		lineLeadings.push(currentLineLeading != null ? currentLineLeading : 0);
 		lineHeights.push(currentLineHeight);
-		lineWidths.push(currentLineWidth);
+		lineWidths.push(currentLineWidthWithIndents);
 
 		if (numLines == 1)
 		{
@@ -812,9 +871,9 @@ class TextEngine
 			switch (autoSize)
 			{
 				case LEFT, RIGHT, CENTER:
-					if (!wordWrap /*&& (width < textWidth + 4)*/)
+					if (!wordWrap /*&& (width < textWidthWithWhitespace + 4)*/)
 					{
-						width = textWidth + 4;
+						width = textWidthWithWhitespace + 4;
 					}
 
 					height = textHeight + 4;
@@ -824,9 +883,9 @@ class TextEngine
 			}
 		}
 
-		if (textWidth > width - 4)
+		if (textWidthWithWhitespace > width - 4)
 		{
-			maxScrollH = Std.int(textWidth - width + 4); // TODO: incorrect
+			maxScrollH = Std.int(textWidthWithWhitespace - width + 4); // TODO: incorrect
 		}
 		else
 		{
@@ -1230,6 +1289,7 @@ class TextEngine
 				layoutGroup.descent = descent;
 				layoutGroup.leading = leading;
 				layoutGroup.lineIndex = lineIndex;
+				layoutGroup.firstLineOfParagraph = firstLineOfParagraph;
 				layoutGroup.offsetY = offsetY + GUTTER;
 				layoutGroup.width = widthValue;
 				layoutGroup.height = heightValue;
@@ -1264,6 +1324,7 @@ class TextEngine
 						layoutGroup.descent = descent;
 						layoutGroup.leading = leading;
 						layoutGroup.lineIndex = lineIndex;
+						layoutGroup.firstLineOfParagraph = firstLineOfParagraph;
 						layoutGroup.offsetY = offsetY + GUTTER;
 						layoutGroup.width = widthValue;
 						layoutGroup.height = heightValue;
@@ -1614,6 +1675,7 @@ class TextEngine
 								layoutGroup.offsetX -= bumpX;
 								layoutGroup.offsetY = offsetY + GUTTER;
 								layoutGroup.lineIndex = lineIndex;
+								layoutGroup.firstLineOfParagraph = firstLineOfParagraph;
 								offsetX += layoutGroup.width;
 							}
 						}
@@ -1745,6 +1807,7 @@ class TextEngine
 			layoutGroup.descent = descent;
 			layoutGroup.leading = leading;
 			layoutGroup.lineIndex = lineIndex;
+			layoutGroup.firstLineOfParagraph = firstLineOfParagraph;
 			layoutGroup.offsetX = getBaseX(); // TODO: double check it doesn't default to GUTTER or something
 			layoutGroup.offsetY = offsetY + GUTTER;
 			layoutGroup.width = 0;
@@ -1924,6 +1987,7 @@ class TextEngine
 
 			textWidth = 0;
 			textHeight = 0;
+			__textWidthWithIndents = 0;
 			numLines = 1;
 			maxScrollH = 0;
 			maxScrollV = 1;

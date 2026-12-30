@@ -458,7 +458,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 							{
 								var maxBytes:Int = Std.int(Math.min(__pageSize, __buffer.length - bytesLoaded));
 
-								__output.writeBytes(__buffer, bytesLoaded, maxBytes);
+								__writeToOutput(__buffer, bytesLoaded, maxBytes);
 								bytesLoaded += maxBytes;
 
 								__file.__fileStatsDirty = true;
@@ -705,7 +705,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		}
 
 		var byteArray = new ByteArray(length);
-		__input.readBytes(byteArray, 0, length);
+		__input.readFullBytes(byteArray, 0, length);
 		byteArray.position = 0;
 		return byteArray.readMultiByte(length, charSet);
 	}
@@ -1019,7 +1019,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 			return;
 		}
 
-		__output.writeByte(value);
+		__output.writeByte(value & 0xFF);
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
 	}
@@ -1065,7 +1065,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 			length = bytes.length - offset;
 		}
 
-		__output.writeBytes(bytes, offset, length);
+		__writeToOutput(bytes, offset, length);
 
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
@@ -1212,8 +1212,13 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 
 		if (__isAsync)
 		{
+			var bytes = new ByteArray();
+			bytes.endian = __buffer.endian;
+			bytes.objectEncoding = __buffer.objectEncoding;
+			bytes.writeObject(object);
+
 			__fileStreamMutex.acquire();
-			__buffer.writeObject(object);
+			__buffer.writeBytes(bytes);
 			isWriting = true;
 			__fileStreamMutex.release();
 
@@ -1250,7 +1255,7 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 			return;
 		}
 
-		__output.writeInt16(value);
+		__output.writeUInt16(value & 0xFFFF);
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
 	}
@@ -1302,18 +1307,21 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	{
 		__checkIfWritable();
 
+		var bytes = new ByteArray();
+		bytes.endian = __isAsync ? __buffer.endian : endian;
+		bytes.writeUTF(value);
+
 		if (__isAsync)
 		{
 			__fileStreamMutex.acquire();
-			__buffer.writeUTF(value);
+			__buffer.writeBytes(bytes);
 			isWriting = true;
 			__fileStreamMutex.release();
 
 			return;
 		}
 
-		__output.writeInt16(value.length);
-		__output.writeString(value);
+		__output.writeBytes(bytes, 0, bytes.length);
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
 	}
@@ -1493,6 +1501,13 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 		{
 			__input.bigEndian = true;
 		}
+	}
+
+	@:noCompletion private function __writeToOutput(bytes:ByteArray, offset:Int, length:Int):Void
+	{
+		if (length == 0) return;
+
+		__output.writeBytes(bytes, offset, length);
 	}
 
 	@:noCompletion private function __writeObject(object:Dynamic):Void

@@ -1280,7 +1280,10 @@ class OpenGLContext3D implements openfl.display3D.IContext3D
 		if (parent.__state.renderToTexture != null)
 		{
 			if (#if openfl_disable_context_cache true #else parent.__contextState.renderToTexture != parent.__state.renderToTexture
-				|| parent.__contextState.renderToTextureSurfaceSelector != parent.__state.renderToTextureSurfaceSelector #end)
+				|| parent.__contextState.renderToTextureSurfaceSelector != parent.__state.renderToTextureSurfaceSelector
+				|| parent.__contextState.renderToTextureDepthStencil != parent.__state.renderToTextureDepthStencil
+				|| parent.__contextState.renderToTextureAntiAlias != parent.__state.renderToTextureAntiAlias
+				|| parent.__contextState.__currentGLFramebuffer != parent.__state.renderToTexture.__glFramebuffer #end)
 			{
 				var framebuffer = parent.__state.renderToTexture.__getFramebuffer(parent.__state.renderToTextureDepthStencil,
 					parent.__state.renderToTextureAntiAlias, parent.__state.renderToTextureSurfaceSelector);
@@ -1461,10 +1464,10 @@ class OpenGLContext3D implements openfl.display3D.IContext3D
 				samplerState = parent.__state.samplerStates[i];
 			}
 
-			__setGLActiveTexture(sampler);
-
 			if (texture != null)
 			{
+				__setGLActiveTexture(sampler);
+
 				// if (#if openfl_disable_context_cache true #else texture != __contextState.textures[i] #end) {
 
 				// TODO: Cleaner approach?
@@ -1477,20 +1480,15 @@ class OpenGLContext3D implements openfl.display3D.IContext3D
 					__bindGLTextureCubeMap(texture.__getTexture());
 				}
 
-				if (parent.__context.type == OPENGL)
-				{
-					// TODO: Cache?
-					gl.enable(gl.TEXTURE_2D);
-				}
-
 				parent.__contextState.textures[i] = texture;
 
 				// }
 
 				texture.__setSamplerState(samplerState);
 			}
-			else
+			else if (#if openfl_disable_context_cache true #else parent.__contextState.__currentGLTexture2DPerUnit[sampler] != null #end)
 			{
+				__setGLActiveTexture(sampler);
 				__bindGLTexture2D(null);
 			}
 

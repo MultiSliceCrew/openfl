@@ -100,6 +100,12 @@ class QName
 		}
 	}
 
+	public function toString():String
+	{
+		if (__uri == "") return __localName;
+		return (__uri == null ? "*" : __uri) + "::" + __localName;
+	}
+
 	// Getters & Setters
 	@:noCompletion private function get_uri():String
 	{

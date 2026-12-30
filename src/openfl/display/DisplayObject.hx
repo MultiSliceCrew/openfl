@@ -1047,6 +1047,12 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 
 	public override function dispatchEvent(event:Event):Bool
 	{
+		if (event.__dispatching)
+		{
+			event = event.__cloneToRedispatch();
+		}
+		event.__dispatching = true;
+
 		if ((event is MouseEvent))
 		{
 			var mouseEvent:MouseEvent = cast event;
@@ -1062,7 +1068,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 
 		event.target = this;
 
-		return __dispatchWithCapture(event);
+		var result = __dispatchWithCapture(event);
+		event.__dispatching = false;
+		return result;
 	}
 
 	/**
@@ -1387,6 +1395,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 		var capturingResult = true;
 		if (parent != null)
 		{
+			var wasCanceled = event.__isCanceled;
+			event.__isCanceled = false;
+
 			event.eventPhase = CAPTURING_PHASE;
 
 			if (parent == stage)
@@ -1418,6 +1429,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 			{
 				return capturingResult;
 			}
+
+			event.__isCanceled = wasCanceled;
 		}
 
 		event.eventPhase = AT_TARGET;
@@ -2072,12 +2085,18 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable
 
 	@:noCompletion private function get_root():DisplayObject
 	{
-		if (stage != null)
+		if (stage == null)
 		{
-			return Lib.current;
+			return null;
 		}
 
-		return null;
+		var object:DisplayObject = this;
+		while (object != null)
+		{
+			if (object == Lib.current) return object;
+			object = object.parent;
+		}
+		return stage;
 	}
 
 	@:keep @:noCompletion private function get_rotation():Float

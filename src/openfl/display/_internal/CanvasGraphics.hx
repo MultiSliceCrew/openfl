@@ -89,7 +89,7 @@ class CanvasGraphics
 		{
 			var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-			var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+			var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 			if (bitmapStrokeMatrix != null || (hasScale9Grid && strokeScale9Bounds != null && bitmapStroke != null))
 			{
@@ -186,7 +186,7 @@ class CanvasGraphics
 
 				var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 				if (hasScale9Grid)
 				{
@@ -261,8 +261,7 @@ class CanvasGraphics
 
 					var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-					var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0
-						&& graphics.__worldTransform.c == 0;
+					var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 					if (hasScale9Grid)
 					{
@@ -932,7 +931,7 @@ class CanvasGraphics
 
 		var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 		if (!hasScale9Grid)
 		{
@@ -2101,7 +2100,7 @@ class CanvasGraphics
 
 		var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 		if (hasScale9Grid)
 		{

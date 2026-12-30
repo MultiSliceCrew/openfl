@@ -607,6 +607,10 @@ class TextField extends InteractiveObject
 	**/
 	public var textColor(get, set):Int;
 
+	public var selectionTextColor(get, set):Int;
+
+	public var selectionHighlightColor(get, set):Int;
+
 	/**
 		The height of the text in pixels.
 	**/
@@ -673,6 +677,7 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __mouseWheelEnabled:Bool;
 	@:noCompletion private var __offsetX:Float;
 	@:noCompletion private var __offsetY:Float;
+	@:noCompletion private var __scrollToCaret:Bool = false;
 	@:noCompletion private var __selectionIndex:Int;
 	@:noCompletion private var __showCursor:Bool;
 	@:noCompletion private var __styleSheet:StyleSheet;
@@ -755,6 +760,7 @@ class TextField extends InteractiveObject
 		__textEngine.textFormatRanges[__textEngine.textFormatRanges.length - 1].end = __text.length;
 
 		__selectionIndex = __caretIndex = __text.length;
+		__scrollToCaret = true;
 	}
 
 	// function copyRichText() : String;
@@ -971,11 +977,12 @@ class TextField extends InteractiveObject
 
 		// TODO: Handle START and END based on language (don't assume LTR)
 
+		var rightMargin = __textFormat.rightMargin != null ? __textFormat.rightMargin : 0;
 		var margin = switch (__textFormat.align)
 		{
 			case LEFT, JUSTIFY, START: 2;
-			case RIGHT, END: (__textEngine.width - lineWidth) - 2;
-			case CENTER: (__textEngine.width - lineWidth) / 2;
+			case RIGHT, END: (__textEngine.width - rightMargin - lineWidth) - 2;
+			case CENTER: (__textEngine.width - rightMargin - lineWidth) / 2;
 		}
 
 		return new TextLineMetrics(margin, lineWidth, lineHeight, ascender, descender, leading);
@@ -2145,9 +2152,10 @@ class TextField extends InteractiveObject
 
 			__layoutDirty = false;
 
-			// Only a focused field follows its caret: setting the text of another one keeps its
-			// scroll, as in Flash, where htmlText puts the caret at the end
-			if (stage != null && stage.focus == this)
+			var scrollToCaret = __scrollToCaret;
+			__scrollToCaret = false;
+
+			if (scrollToCaret || (stage != null && stage.focus == this))
 			{
 				setSelection(__selectionIndex, __caretIndex);
 			}
@@ -2613,6 +2621,9 @@ class TextField extends InteractiveObject
 			throw error;
 		}
 
+		var isShown = !__layoutDirty || __scrollToCaret;
+		var previousText:String = __text;
+
 		if (!__isHTML || __text != value)
 		{
 			__dirty = true;
@@ -2634,6 +2645,11 @@ class TextField extends InteractiveObject
 		value = HTMLParser.parse(value, multiline, __styleSheet, __textFormat, __textEngine.textFormatRanges);
 
 		__updateText(value);
+
+		__scrollToCaret = isShown
+			&& previousText.length > 0
+			&& __text.length > previousText.length
+			&& StringTools.startsWith(__text, previousText);
 
 		return value;
 	}
@@ -2919,6 +2935,7 @@ class TextField extends InteractiveObject
 		range.end = utfValue.length;
 
 		__isHTML = false;
+		__scrollToCaret = false;
 
 		__updateText(value);
 
@@ -2944,6 +2961,42 @@ class TextField extends InteractiveObject
 		}
 
 		return __textFormat.color = value;
+	}
+
+	@:noCompletion private var __selectionHighlightColor:Int = 0x000000;
+
+	@:noCompletion private function get_selectionHighlightColor():Int
+	{
+		return __selectionHighlightColor;
+	}
+
+	@:noCompletion private function set_selectionHighlightColor(value:Int):Int
+	{
+		if (value != __selectionHighlightColor)
+		{
+			__dirty = true;
+			__setRenderDirty();
+		}
+
+		return __selectionHighlightColor = value;
+	}
+
+	@:noCompletion private var __selectionTextColor:Int = 0xffffff;
+
+	@:noCompletion private function get_selectionTextColor():Int
+	{
+		return __selectionTextColor;
+	}
+
+	@:noCompletion private function set_selectionTextColor(value:Int):Int
+	{
+		if (value != __selectionTextColor)
+		{
+			__dirty = true;
+			__setRenderDirty();
+		}
+
+		return __selectionTextColor = value;
 	}
 
 	@:noCompletion private function get_textWidth():Float

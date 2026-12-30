@@ -42,6 +42,7 @@ class CairoGraphics
 	@:noCompletion private static var fillPattern:CairoPattern;
 	@:noCompletion private static var bitmapFill:BitmapData;
 	@:noCompletion private static var bitmapFillMatrix:Matrix;
+	@:noCompletion private static var bitmapFillMatrixCopy:Matrix = new Matrix();
 	@:noCompletion private static var fillScale9Bounds:Scale9GridBounds;
 	@:noCompletion private static var graphics:Graphics;
 	@:noCompletion private static var hasFill:Bool;
@@ -49,12 +50,16 @@ class CairoGraphics
 	@:noCompletion private static var hitTestBitmap:BitmapData;
 	@:noCompletion private static var hitTestCairo:Cairo;
 	@:noCompletion private static var hitTesting:Bool;
+	@:noCompletion private static var hitTestX:Float;
+	@:noCompletion private static var hitTestY:Float;
+	@:noCompletion private static var hitTestStroke:Bool;
 	@:noCompletion private static var inversePendingMatrix:Matrix;
 	@:noCompletion private static var pendingMatrix:Matrix;
 	@:noCompletion private static var strokeCommands:DrawCommandBuffer = new DrawCommandBuffer();
 	@:noCompletion private static var strokePattern:CairoPattern;
 	@:noCompletion private static var bitmapStroke:BitmapData;
 	@:noCompletion private static var bitmapStrokeMatrix:Matrix;
+	@:noCompletion private static var bitmapStrokeMatrixCopy:Matrix = new Matrix();
 	@:noCompletion private static var strokeScale9Bounds:Scale9GridBounds;
 	@:noCompletion private static var tempMatrix3 = new Matrix3();
 	@:noCompletion private static var worldAlpha:Float;
@@ -75,7 +80,7 @@ class CairoGraphics
 		{
 			var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-			var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+			var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 			if (bitmapStrokeMatrix != null || (hasScale9Grid && strokeScale9Bounds != null && bitmapStroke != null))
 			{
@@ -105,7 +110,14 @@ class CairoGraphics
 		}
 
 		cairo.source = strokePattern;
-		if (!hitTesting) cairo.strokePreserve();
+		if (!hitTesting)
+		{
+			cairo.strokePreserve();
+		}
+		else if (cairo.inStroke(hitTestX, hitTestY))
+		{
+			hitTestStroke = true;
+		}
 
 		if (strokeBefore)
 		{
@@ -113,6 +125,13 @@ class CairoGraphics
 		}
 
 		cairo.newPath();
+	}
+
+	@:noCompletion private static function copyMatrix(matrix:Matrix, copy:Matrix):Matrix
+	{
+		if (matrix == null) return null;
+		copy.copyFrom(matrix);
+		return copy;
 	}
 
 	@:noCompletion private static function createImagePattern(bitmapFill:BitmapData, bitmapRepeat:Bool, smooth:Bool):CairoPattern
@@ -171,7 +190,7 @@ class CairoGraphics
 
 				var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 				if (hasScale9Grid)
 				{
@@ -197,11 +216,18 @@ class CairoGraphics
 				}
 				else
 				{
-					// a degenerate matrix: a circle of no size, its colour the last one all around
 					Matrix.__pool.release(inverse);
-					inverse = null;
-					pattern = CairoPattern.createRadial(point.x + graphics.__bounds.x, point.y + graphics.__bounds.y, 0.0, point.x + graphics.__bounds.x,
-						point.y + graphics.__bounds.y, 0.0);
+					Point.__pool.release(point);
+					Point.__pool.release(point2);
+					if (releaseMatrix) Matrix.__pool.release(matrix);
+
+					var last = 0;
+					while (last < colors.length - 1 && ratios[last] < 0xFF)
+					{
+						last++;
+					}
+					return CairoPattern.createRGBA(((colors[last] & 0xFF0000) >>> 16) / 0xFF, ((colors[last] & 0x00FF00) >>> 8) / 0xFF,
+						(colors[last] & 0x0000FF) / 0xFF, alphas[last]);
 				}
 
 			case LINEAR:
@@ -228,7 +254,7 @@ class CairoGraphics
 
 				var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 				if (hasScale9Grid)
 				{
@@ -518,6 +544,10 @@ class CairoGraphics
 			cairo = hitTestCairo;
 			cairo.identityMatrix();
 
+			hitTestX = x;
+			hitTestY = y;
+			hitTestStroke = false;
+
 			fillCommands.clear();
 			strokeCommands.clear();
 
@@ -561,7 +591,7 @@ class CairoGraphics
 					case LINE_STYLE:
 						endStroke();
 
-						if (hasStroke && cairo.inStroke(x, y))
+						if (hitTestStroke || (hasStroke && cairo.inStroke(x, y)))
 						{
 							data.destroy();
 							CairoGraphics.graphics = null;
@@ -593,7 +623,7 @@ class CairoGraphics
 
 						endStroke();
 
-						if (hasStroke && cairo.inStroke(x, y))
+						if (hitTestStroke || (hasStroke && cairo.inStroke(x, y)))
 						{
 							data.destroy();
 							CairoGraphics.graphics = null;
@@ -616,7 +646,7 @@ class CairoGraphics
 
 						endStroke();
 
-						if (hasStroke && cairo.inStroke(x, y))
+						if (hitTestStroke || (hasStroke && cairo.inStroke(x, y)))
 						{
 							data.destroy();
 							CairoGraphics.graphics = null;
@@ -700,7 +730,7 @@ class CairoGraphics
 				endStroke();
 			}
 
-			if (hasStroke && cairo.inStroke(x, y))
+			if (hitTestStroke || (hasStroke && cairo.inStroke(x, y)))
 			{
 				hitTest = true;
 			}
@@ -786,7 +816,7 @@ class CairoGraphics
 
 		var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 		if (!hasScale9Grid)
 		{
@@ -1257,7 +1287,7 @@ class CairoGraphics
 					{
 						strokePattern = createImagePattern(c.bitmap, c.repeat, c.smooth);
 						bitmapStroke = c.bitmap;
-						bitmapStrokeMatrix = c.matrix;
+						bitmapStrokeMatrix = copyMatrix(c.matrix, bitmapStrokeMatrixCopy);
 					}
 					else
 					{
@@ -1289,7 +1319,7 @@ class CairoGraphics
 					{
 						fillPattern = createImagePattern(c.bitmap, c.repeat, c.smooth);
 						bitmapFill = c.bitmap;
-						bitmapFillMatrix = c.matrix;
+						bitmapFillMatrix = copyMatrix(c.matrix, bitmapFillMatrixCopy);
 					}
 					else
 					{
@@ -1973,7 +2003,7 @@ class CairoGraphics
 
 		var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
 
-		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 
 		if (hasScale9Grid)
 		{

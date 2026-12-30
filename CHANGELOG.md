@@ -1,6 +1,31 @@
 Changelog
 =========
 
+Unreleased (MultiSliceCrew fork)
+--------------------------------
+
+Fixes and additions of OpenFL 9.6 that were rewritten for this fork, and some of its own.
+
+- Shaders send a value to the graphics card only when it changed since the last time that shader drew.
+- Textures that are not used are not bound again, and `gl.TEXTURE_2D` is not turned on for nothing.
+- Fixed programs made with `Context3D` losing their textures when a shader was used right before, which turned videos green.
+- Fixed render textures keeping the old framebuffer when only the depth, the antialiasing or the bound framebuffer changed.
+- Fixed uneven spaces between letters with recent versions of FreeType, `textWidth` counting the indents, and texts that did not scroll to what was added.
+- Added `TextField.selectionTextColor` and `selectionHighlightColor`.
+- Device fonts are found in more folders, with `.otf` and `.ttc` files and the fonts of the user, and only looked for when a text needs them.
+- `ByteArray` works like in Flash: `clear()` frees the memory, new bytes are zero, a negative length does nothing, and `writeMultiByte` writes the same text on every platform.
+- `FileStream` and `NativeProcess` write any number with `writeShort` and `writeByte`, count text in bytes, and are not locked after an error.
+- An event that is dispatched again while it is being dispatched is copied, so the second object gets it from the start.
+- The matrix of a bitmap or gradient fill can be reused after the call without changing what was drawn before.
+- `BitmapData.hitTest` with a threshold of `0` hits the pixels that are visible instead of everything.
+- `DisplayObject.root` of something added to the stage itself is the stage.
+- Fixed a crash when an object with a `scale9Grid` was drawn before its first update.
+- Shapes that the graphics card can't draw are remembered, instead of checked again in every frame.
+- A `Loader` reports its progress on `contentLoaderInfo`, where the other events are.
+- `File` with a `/` at the end of its path has the name of that folder instead of the one above.
+- Programs that OpenFL starts to look for fonts on Linux don't stay as zombies.
+- Added `System.collectionImminence` and `System.pauseForGCIfCollectionImminent()`.
+
 9.5.2 (05/13/2026)
 ------------------
 

@@ -79,6 +79,7 @@ import openfl.utils.ByteArray;
 	@:noCompletion private var __vertexShader:Dynamic;
 	@:noCompletion private var __vertexSource:String;
 	@:noCompletion private var __samplerStates:Array<SamplerState>;
+	@:noCompletion private var __uniformValues:Map<Int, Array<Float>> = new Map();
 	@:noCompletion private var __scc:ShaderCConverter;
 	@:noCompletion private var __bgfxUniforms:Map<String, BGFXUniformData>;
 	@:noCompletion private var __bgfxSamplers:Map<String, BGFXUniformData>;
@@ -588,8 +589,21 @@ import openfl.utils.ByteArray;
 		__agalFragmentUniformMap = new UniformMap(Lambda.array(fragmentUniforms));
 	}
 
+	@:noCompletion private function __getUniformValue(location:Int):Array<Float>
+	{
+		var value = __uniformValues.get(location);
+		if (value == null)
+		{
+			value = [];
+			__uniformValues.set(location, value);
+		}
+		return value;
+	}
+
 	@:noCompletion private function __deleteShaders():Void
 	{
+		__uniformValues.clear();
+
 		if (__context.isBGFX)
 		{
 			var bgfx = __context.bgfx;
@@ -935,6 +949,7 @@ import openfl.utils.ByteArray;
 			var bgfx = __context.bgfx;
 			__vertexSource = vertexShaderSource;
 			__fragmentSource = fragmentShaderSource;
+			__uniformValues.clear();
 
 			var varyingDef = __scc.generateVaryingDef(__vertexSource, __fragmentSource);
 
@@ -954,6 +969,7 @@ import openfl.utils.ByteArray;
 
 			__vertexSource = vertexShaderSource;
 			__fragmentSource = fragmentShaderSource;
+			__uniformValues.clear();
 
 			#if (!flash && !html5 && sys && lime_cffi)
 			var cached = openfl.display.ShaderCache.__load(vertexShaderSource, fragmentShaderSource);

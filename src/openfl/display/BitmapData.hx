@@ -2374,6 +2374,9 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable) return false;
 
+		if (firstAlphaThreshold < 1) firstAlphaThreshold = 1;
+		if (secondAlphaThreshold < 1) secondAlphaThreshold = 1;
+
 		if ((secondObject is Bitmap))
 		{
 			secondObject = cast(secondObject, Bitmap).__bitmapData;

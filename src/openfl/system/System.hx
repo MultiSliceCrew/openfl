@@ -37,6 +37,8 @@ import cpp.vm.Gc;
 	**/
 	public static var totalMemory(get, never):Int;
 
+	public static var collectionImminence(get, never):Float;
+
 	/**
 		The amount of memory (in bytes) currently in use that has been directly
 		allocated by Flash Player or AIR.
@@ -152,6 +154,19 @@ import cpp.vm.Gc;
 		#end
 	}
 
+	public static function pauseForGCIfCollectionImminent(imminence:Float = 0.75):Void
+	{
+		if (Math.isNaN(imminence)) imminence = 0.75;
+		else if (imminence > 1) imminence = 1;
+		else if (imminence < 0) imminence = 0.25;
+
+		#if cpp
+		if (collectionImminence > imminence) Gc.run(false);
+		#else
+		if (imminence < 0.25) gc();
+		#end
+	}
+
 	/**
 		Replaces the contents of the Clipboard with a specified text string. This
 		method works from any security context when called as a result of a user
@@ -173,6 +188,20 @@ import cpp.vm.Gc;
 	}
 
 	// Getters & Setters
+	@:noCompletion private static function get_collectionImminence():Float
+	{
+		#if cpp
+		var used = Gc.memInfo64(Gc.MEM_INFO_USAGE);
+		var space = Gc.memInfo64(Gc.MEM_INFO_RESERVED) - used;
+		var allocated = Gc.memInfo64(Gc.MEM_INFO_CURRENT) - used;
+		if (space <= 0) return 1;
+		if (allocated <= 0) return 0;
+		return allocated < space ? allocated / space : 1;
+		#else
+		return 0;
+		#end
+	}
+
 	@:noCompletion private static function get_totalMemory():Int
 	{
 		#if cpp

@@ -1,6 +1,7 @@
 package openfl.text;
 
 import lime.text.Font as LimeFont;
+import openfl.text._internal.TextEngine;
 import openfl.utils.Assets;
 import openfl.utils.ByteArray;
 import openfl.utils.Future;
@@ -13,6 +14,7 @@ import openfl.utils.Future;
 	load external fonts, or to create an instance of a Font object by itself.
 	Use the Font class as an abstract base class.
 **/
+@:access(openfl.text._internal.TextEngine)
 class Font extends LimeFont
 {
 	/**
@@ -77,43 +79,22 @@ class Font extends LimeFont
 		#if native
 		if (enumerateDeviceFonts)
 		{
+			TextEngine.initializeDefaultFonts();
 			var _allFonts = __registeredFonts.copy();
-			if (sys.FileSystem.exists(lime.system.System.fontsDirectory))
+			var paths:Map<String, Bool> = new Map();
+			for (font in _allFonts)
 			{
-				var files = sys.FileSystem.readDirectory(lime.system.System.fontsDirectory);
-				for (file in files)
-				{
-					if (file.toLowerCase().indexOf('.ttf') != -1)
-					{
-						var font = fromFile(lime.system.System.fontsDirectory + file);
-						if (font != null)
-						{
-							_allFonts.push(font);
-						}
-					}
-				}
+				if (font.__fontPath != null) paths[font.__fontPath] = true;
 			}
 
-			// Automatically installed fonts are stored per user basis in an alternative location found
-			// in the local appData path on Windows. In this case, we check if the path exists and add these
-			// device fonts to the array.
+			__enumerateDeviceFonts(lime.system.System.fontsDirectory, _allFonts, paths);
+
 			#if windows
-			var alternateFontsDirectory = '${Sys.getEnv("LocalAppData")}\\Microsoft\\Windows\\Fonts';
-			if (sys.FileSystem.exists(alternateFontsDirectory))
-			{
-				var files = sys.FileSystem.readDirectory(alternateFontsDirectory);
-				for (file in files)
-				{
-					if (file.toLowerCase().indexOf('.ttf') != -1)
-					{
-						var font = fromFile(alternateFontsDirectory + "\\" + file);
-						if (font != null)
-						{
-							_allFonts.push(font);
-						}
-					}
-				}
-			}
+			__enumerateDeviceFonts(Sys.getEnv("LocalAppData") + "\\Microsoft\\Windows\\Fonts", _allFonts, paths);
+			#elseif mac
+			__enumerateDeviceFonts(lime.system.System.userDirectory + "/Library/Fonts", _allFonts, paths);
+			#elseif linux
+			__enumerateDeviceFonts(lime.system.System.userDirectory + "/.local/share/fonts", _allFonts, paths);
 			#end
 
 			return _allFonts;
@@ -121,6 +102,33 @@ class Font extends LimeFont
 		#end
 		return __registeredFonts;
 	}
+
+	#if native
+	@:noCompletion private static function __enumerateDeviceFonts(directory:String, fonts:Array<Font>, paths:Map<String, Bool>, depth:Int = 0):Void
+	{
+		if (directory == null || depth > 8 || !sys.FileSystem.exists(directory) || !sys.FileSystem.isDirectory(directory)) return;
+
+		directory = haxe.io.Path.addTrailingSlash(directory);
+
+		for (file in sys.FileSystem.readDirectory(directory))
+		{
+			var path = directory + file;
+
+			switch (haxe.io.Path.extension(file).toLowerCase())
+			{
+				case "ttf", "otf", "ttc", "otc":
+					if (paths.exists(path)) continue;
+					paths[path] = true;
+
+					var font = fromFile(path);
+					if (font != null) fonts.push(font);
+
+				default:
+					if (sys.FileSystem.exists(path) && sys.FileSystem.isDirectory(path)) __enumerateDeviceFonts(path, fonts, paths, depth + 1);
+			}
+		}
+	}
+	#end
 
 	/**
 		Creates a new Font from bytes (a haxe.io.Bytes or openfl.utils.ByteArray)

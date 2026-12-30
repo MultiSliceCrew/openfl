@@ -184,7 +184,7 @@ import js.html.CanvasRenderingContext2D;
 	**/
 	public function beginBitmapFill(bitmap:BitmapData, matrix:Matrix = null, repeat:Bool = true, smooth:Bool = false):Void
 	{
-		__commands.beginBitmapFill(bitmap, matrix != null ? matrix.clone() : null, repeat, smooth);
+		__commands.beginBitmapFill(bitmap, matrix, repeat, smooth);
 
 		__visible = true;
 	}
@@ -1217,7 +1217,7 @@ import js.html.CanvasRenderingContext2D;
 	**/
 	public function lineBitmapStyle(bitmap:BitmapData, matrix:Matrix = null, repeat:Bool = true, smooth:Bool = false):Void
 	{
-		__commands.lineBitmapStyle(bitmap, matrix != null ? matrix.clone() : null, repeat, smooth);
+		__commands.lineBitmapStyle(bitmap, matrix, repeat, smooth);
 	}
 
 	/**
@@ -1932,7 +1932,7 @@ import js.html.CanvasRenderingContext2D;
 
 				case BEGIN_BITMAP_FILL:
 					var c = __reader.readBeginBitmapFill();
-					graphicsData.push(new GraphicsBitmapFill(c.bitmap, c.matrix, c.repeat, c.smooth));
+					graphicsData.push(new GraphicsBitmapFill(c.bitmap, c.matrix != null ? c.matrix.clone() : null, c.repeat, c.smooth));
 
 				case BEGIN_FILL:
 					var c = __reader.readBeginFill();
@@ -1940,8 +1940,8 @@ import js.html.CanvasRenderingContext2D;
 
 				case BEGIN_GRADIENT_FILL:
 					var c = __reader.readBeginGradientFill();
-					graphicsData.push(new GraphicsGradientFill(c.type, c.colors, c.alphas, c.ratios, c.matrix, c.spreadMethod, c.interpolationMethod,
-						c.focalPointRatio));
+					graphicsData.push(new GraphicsGradientFill(c.type, c.colors.copy(), c.alphas.copy(), c.ratios.copy(),
+						c.matrix != null ? c.matrix.clone() : null, c.spreadMethod, c.interpolationMethod, c.focalPointRatio));
 
 				case BEGIN_SHADER_FILL:
 
@@ -1954,6 +1954,11 @@ import js.html.CanvasRenderingContext2D;
 		{
 			graphicsData.push(path);
 		}
+	}
+
+	@:noCompletion private inline function __isUpright():Bool
+	{
+		return __worldTransform == null || (__worldTransform.b == 0 && __worldTransform.c == 0);
 	}
 
 	@:noCompletion private function __update(displayMatrix:Matrix, pixelRatio:Float, allowRenderSizeReuse:Bool = false):Void

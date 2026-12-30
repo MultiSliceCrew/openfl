@@ -116,6 +116,11 @@ class Namespace
 		}
 	}
 
+	public function toString():String
+	{
+		return __uri;
+	}
+
 	// Getters & Setters
 	@:noCompletion private function get_uri():String
 	{

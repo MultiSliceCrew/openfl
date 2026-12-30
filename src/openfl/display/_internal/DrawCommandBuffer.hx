@@ -158,7 +158,7 @@ class DrawCommandBuffer
 
 		types.push(BEGIN_BITMAP_FILL);
 		o.push(bitmap);
-		o.push(matrix);
+		o.push(matrix != null ? matrix.clone() : null);
 		b.push(repeat);
 		b.push(smooth);
 	}
@@ -182,7 +182,7 @@ class DrawCommandBuffer
 		ii.push(colors);
 		ff.push(alphas);
 		ii.push(ratios);
-		o.push(matrix);
+		o.push(matrix != null ? matrix.clone() : null);
 		o.push(spreadMethod);
 		o.push(interpolationMethod);
 		f.push(focalPointRatio);
@@ -348,7 +348,7 @@ class DrawCommandBuffer
 
 		types.push(LINE_BITMAP_STYLE);
 		o.push(bitmap);
-		o.push(matrix);
+		o.push(matrix != null ? matrix.clone() : null);
 		b.push(repeat);
 		b.push(smooth);
 	}
@@ -363,7 +363,7 @@ class DrawCommandBuffer
 		ii.push(colors);
 		ff.push(alphas);
 		ii.push(ratios);
-		o.push(matrix);
+		o.push(matrix != null ? matrix.clone() : null);
 		o.push(spreadMethod);
 		o.push(interpolationMethod);
 		f.push(focalPointRatio);
@@ -432,7 +432,7 @@ class DrawCommandBuffer
 		prepareWrite(COW_TYPES | COW_O);
 
 		types.push(OVERRIDE_MATRIX);
-		o.push(matrix);
+		o.push(matrix != null ? matrix.clone() : null);
 	}
 
 	public function windingEvenOdd():Void

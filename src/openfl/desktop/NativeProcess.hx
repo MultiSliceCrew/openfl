@@ -1,8 +1,6 @@
 package openfl.desktop;
 
 #if sys
-import haxe.Json;
-import haxe.Serializer;
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
 import haxe.io.BytesOutput;
@@ -742,7 +740,7 @@ private class OutboundPipe implements IDataOutput
 		return value;
 	}
 
-	public var objectEncoding:ObjectEncoding;
+	public var objectEncoding:ObjectEncoding = ObjectEncoding.DEFAULT;
 
 	public function writeBoolean(value:Bool):Void
 	{
@@ -750,7 +748,7 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
-		output.writeByte(1);
+		output.writeByte(value ? 1 : 0);
 	}
 
 	public function writeByte(value:Int):Void
@@ -759,7 +757,7 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
-		output.writeByte(value);
+		output.writeByte(value & 0xFF);
 	}
 
 	public function writeDouble(value:Float):Void
@@ -795,7 +793,7 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
-		output.writeInt16(value);
+		output.writeUInt16(value & 0xFFFF);
 	}
 
 	public function writeUnsignedInt(value:UInt):Void
@@ -813,6 +811,10 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
+		if (length == 0)
+		{
+			length = bytes.length - offset;
+		}
 		output.writeBytes(bytes, offset, length);
 	}
 
@@ -822,8 +824,10 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
-		output.writeInt16(value.length);
-		output.writeString(value);
+		var bytes = new ByteArray();
+		bytes.endian = endian;
+		bytes.writeUTF(value);
+		output.writeFullBytes(bytes, 0, bytes.length);
 	}
 
 	public function writeUTFBytes(value:String):Void
@@ -846,19 +850,11 @@ private class OutboundPipe implements IDataOutput
 		{
 			throw new Error("Cannot perform operation on a NativeProcess that is not running.", 3212);
 		}
-		switch (objectEncoding)
-		{
-			case HXSF:
-				var value = Serializer.run(object);
-				writeUTF(value);
-
-			case JSON:
-				var value = Json.stringify(object);
-				writeUTF(value);
-
-			default:
-				return;
-		}
+		var bytes = new ByteArray();
+		bytes.endian = endian;
+		bytes.objectEncoding = objectEncoding;
+		bytes.writeObject(object);
+		output.writeFullBytes(bytes, 0, bytes.length);
 	}
 }
 #end

@@ -476,11 +476,6 @@ class Shader
 			}
 
 			__context.__bindGLArrayBuffer(null);
-
-			if (__context.__context.type == OPENGL)
-			{
-				gl.disable(gl.TEXTURE_2D);
-			}
 		}
 	}
 
@@ -504,13 +499,18 @@ class Shader
 
 			for (input in __inputBitmapData)
 			{
+				#if (lime_cffi && !openfl_disable_context_cache)
+				var current = program.__getUniformValue(input.index);
+				if (current.length != 1 || current[0] != textureCount)
+				{
+					current.resize(0);
+					current.push(textureCount);
+					gl.uniform1i(input.index, textureCount);
+				}
+				#else
 				gl.uniform1i(input.index, textureCount);
+				#end
 				textureCount++;
-			}
-
-			if (__context.__context.type == OPENGL && textureCount > 0)
-			{
-				gl.enable(gl.TEXTURE_2D);
 			}
 		}
 	}

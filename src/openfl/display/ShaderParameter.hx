@@ -90,6 +90,8 @@ import openfl.display3D.Program3D.BGFXUniformData;
 	parameters when the Shader instance is created.
 **/
 @:access(openfl.display3D.Context3D)
+@:access(openfl.display3D.Program3D)
+@:access(openfl.display3D._internal.Context3DState)
 @:access(openfl.display3D.VertexBuffer3D)
 #if (!js && !display)
 @:generic
@@ -294,6 +296,10 @@ import openfl.display3D.Program3D.BGFXUniformData;
 
 			if (__isUniform)
 			{
+				#if (lime_cffi && !openfl_disable_context_cache)
+				if (__isCurrentValue(context, value)) return;
+				#end
+
 				if (value != null && value.length >= __length)
 				{
 					switch (type)
@@ -515,6 +521,55 @@ import openfl.display3D.Program3D.BGFXUniformData;
 		}
 	}
 
+	#if (lime_cffi && !openfl_disable_context_cache)
+	@:noCompletion private function __isCurrentValue(context:Context3D, value:Array<T>):Bool
+	{
+		var program = context.__contextState.program;
+		if (program == null) return false;
+
+		var current = program.__getUniformValue(index);
+		var isCurrent = current.length == __length;
+		var isSet = value != null && value.length >= __length;
+
+		var boolValue:Array<Bool> = __isBool ? cast value : null;
+		var floatValue:Array<Float> = __isFloat ? cast value : null;
+		var intValue:Array<Int> = __isInt ? cast value : null;
+
+		for (i in 0...__length)
+		{
+			var number:Float = !isSet ? 0 : __isFloat ? floatValue[i] : __isInt ? intValue[i] : boolValue[i] ? 1 : 0;
+			if (!isCurrent || current[i] != number)
+			{
+				current[i] = number;
+				isCurrent = false;
+			}
+		}
+
+		return isCurrent;
+	}
+
+	@:noCompletion private function __isCurrentBufferValue(context:Context3D, buffer:Float32Array, position:Int):Bool
+	{
+		var program = context.__contextState.program;
+		if (program == null) return false;
+
+		var current = program.__getUniformValue(index);
+		var isCurrent = current.length == __length;
+
+		for (i in 0...__length)
+		{
+			var number:Float = buffer[position + i];
+			if (!isCurrent || current[i] != number)
+			{
+				current[i] = number;
+				isCurrent = false;
+			}
+		}
+
+		return isCurrent;
+	}
+	#end
+
 	@:noCompletion private function __updateGLFromBuffer(context:Context3D, buffer:Float32Array, position:Int, length:Int, bufferOffset:Int):Void
 	{
 		if (context.isBGFX)
@@ -613,6 +668,10 @@ import openfl.display3D.Program3D.BGFXUniformData;
 			{
 				if (length >= __length)
 				{
+					#if (lime_cffi && !openfl_disable_context_cache)
+					if (__isCurrentBufferValue(context, buffer, position)) return;
+					#end
+
 					switch (type)
 					{
 						case BOOL, INT:

@@ -5,6 +5,7 @@ import openfl.display3D.Context3DMipFilter;
 import openfl.display3D.Context3DTextureFilter;
 import openfl.display3D.Context3DWrapMode;
 import openfl.display3D.Context3DBlendTarget;
+import openfl.display3D.textures.TextureBase;
 
 /**
 	// TODO: Document GLSL Shaders
@@ -137,6 +138,8 @@ import openfl.display3D.Context3DBlendTarget;
 
 	@:noCompletion private var __bgfxSamplerID:Int = -1;
 
+	@:noCompletion private var __texture:TextureBase;
+
 	/**
 		Creates a ShaderInput instance. Developer code does not call the
 		ShaderInput constructor directly. A ShaderInput instance is created
@@ -157,8 +160,12 @@ import openfl.display3D.Context3DBlendTarget;
 	{
 		if (id < 0) return;
 
-		var gl = context.gl;
-		context.setTextureAt(id, null);
+		if (context.__state.textures[id] == __texture)
+		{
+			context.setTextureAt(id, null);
+		}
+
+		__texture = null;
 	}
 
 	@:noCompletion private function __updateGL(context:Context3D, id:Int, overrideInput:T = null, overrideFilter:Context3DTextureFilter = null,
@@ -175,11 +182,13 @@ import openfl.display3D.Context3DBlendTarget;
 			// TODO: Improve for other input types? Use an interface perhaps
 
 			var bitmapData:BitmapData = cast input;
-			context.setTextureAt(id, bitmapData.getTexture(context));
+			__texture = bitmapData.getTexture(context);
+			context.setTextureAt(id, __texture);
 			context.setSamplerStateAt(id, wrap, filter, mipFilter);
 		}
 		else
 		{
+			__texture = null;
 			context.setTextureAt(id, null);
 		}
 	}

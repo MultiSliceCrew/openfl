@@ -69,7 +69,7 @@ class Context3DGraphics
 		reducedLinePathVertices.length = 0;
 
 		var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
-		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+		var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 		if (!hasScale9Grid)
 		{
 			scale9Grid = null;
@@ -666,7 +666,8 @@ class Context3DGraphics
 				case BEGIN_BITMAP_FILL:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					var c = data.readBeginBitmapFill();
 					if (c.matrix != null && (c.matrix.a * c.matrix.d - c.matrix.b * c.matrix.c) == 0)
@@ -681,7 +682,8 @@ class Context3DGraphics
 				case BEGIN_FILL:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					hasBitmapFill = false;
 					hasColorFill = true;
@@ -691,7 +693,8 @@ class Context3DGraphics
 				case BEGIN_SHADER_FILL:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					hasBitmapFill = false;
 					hasColorFill = false;
@@ -709,7 +712,8 @@ class Context3DGraphics
 				case DRAW_QUADS:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -724,7 +728,8 @@ class Context3DGraphics
 				case DRAW_CIRCLE:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -739,7 +744,8 @@ class Context3DGraphics
 				case DRAW_ELLIPSE:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -754,7 +760,8 @@ class Context3DGraphics
 				case DRAW_RECT:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -769,7 +776,8 @@ class Context3DGraphics
 				case DRAW_ROUND_RECT:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -784,7 +792,8 @@ class Context3DGraphics
 				case DRAW_TRIANGLES:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 					if (hasColorFill || hasBitmapFill || hasShaderFill)
 					{
@@ -829,19 +838,11 @@ class Context3DGraphics
 						return cacheCompatibility(false);
 					}
 
-				case LINE_STYLE:
-					var c = data.readLineStyle();
-					if (c.thickness != null)
-					{
-						data.destroy();
-						return false;
-					}
-					data.skip(type);
-
 				case END_FILL:
 					if (!flushLinePathCompatibility())
 					{
-						return false;
+						data.destroy();
+						return cacheCompatibility(false);
 					}
 
 					hasBitmapFill = false;
@@ -932,7 +933,7 @@ class Context3DGraphics
 				}
 
 				var scale9Grid:Rectangle = graphics.__owner.__scale9Grid;
-				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__worldTransform.b == 0 && graphics.__worldTransform.c == 0;
+				var hasScale9Grid = scale9Grid != null && !graphics.__owner.__isMask && graphics.__isUpright();
 				if (!hasScale9Grid)
 				{
 					scale9Grid = null;

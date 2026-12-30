@@ -239,6 +239,12 @@ class EventDispatcher implements IEventDispatcher
 	**/
 	public function dispatchEvent(event:Event):Bool
 	{
+		if (event.__dispatching)
+		{
+			event = event.__cloneToRedispatch();
+		}
+		event.__dispatching = true;
+
 		if (__targetDispatcher != null)
 		{
 			event.target = __targetDispatcher;
@@ -248,7 +254,9 @@ class EventDispatcher implements IEventDispatcher
 			event.target = this;
 		}
 
-		return __dispatchEvent(event);
+		var result = __dispatchEvent(event);
+		event.__dispatching = false;
+		return result;
 	}
 
 	/**
