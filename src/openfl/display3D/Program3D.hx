@@ -121,8 +121,8 @@ import openfl.utils.ByteArray;
 	public function dispose():Void
 	{
 		__scc.dispose();
-		__bgfxUniforms.clear();
-		__bgfxSamplers.clear();
+		if (__bgfxUniforms != null) __bgfxUniforms.clear();
+		if (__bgfxSamplers != null) __bgfxSamplers.clear();
 		if (__bgfxSamplersList != null) __bgfxSamplersList.resize(0);
 		__deleteShaders();
 	}

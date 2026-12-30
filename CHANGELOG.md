@@ -21,6 +21,7 @@ Fixes and additions of OpenFL 9.6 that were rewritten for this fork, and some of
 - `DisplayObject.root` of something added to the stage itself is the stage.
 - Fixed a crash when an object with a `scale9Grid` was drawn before its first update.
 - Shapes that the graphics card can't draw are remembered, instead of checked again in every frame.
+- `Program3D.dispose()` works with OpenGL too, where it threw a null object reference and took the video that was skipped with it.
 - A `Loader` reports its progress on `contentLoaderInfo`, where the other events are.
 - `File` with a `/` at the end of its path has the name of that folder instead of the one above.
 - Programs that OpenFL starts to look for fonts on Linux don't stay as zombies.
