@@ -3235,7 +3235,7 @@ class TextField extends InteractiveObject
 		{
 			if (__caretIndex != __selectionIndex && !displayAsPassword)
 			{
-				Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+				Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 			}
 		}
 	}
@@ -3517,7 +3517,7 @@ class TextField extends InteractiveObject
 				{
 					if (__caretIndex != __selectionIndex && !displayAsPassword)
 					{
-						Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+						Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 					}
 				}
 
@@ -3526,7 +3526,7 @@ class TextField extends InteractiveObject
 				{
 					if (__caretIndex != __selectionIndex && !displayAsPassword)
 					{
-						Clipboard.text = __text.substring(__caretIndex, __selectionIndex);
+						Clipboard.setText(__text.substring(__caretIndex, __selectionIndex));
 
 						replaceSelectedText("");
 
@@ -3550,7 +3550,7 @@ class TextField extends InteractiveObject
 			case V:
 				if (#if mac modifier.metaKey #else modifier.ctrlKey && !modifier.altKey #end)
 				{
-					var clipboardText = Clipboard.text;
+					var clipboardText = Clipboard.hasText() ? Clipboard.getText() : null;
 					if (clipboardText != null)
 					{
 						var te = new TextEvent(TextEvent.TEXT_INPUT, true, true, clipboardText);
