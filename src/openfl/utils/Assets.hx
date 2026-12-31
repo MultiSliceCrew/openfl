@@ -2,6 +2,7 @@ package openfl.utils;
 
 import haxe.io.Path;
 import lime.app.Promise;
+import lime.graphics.Image;
 import lime.media.AudioBuffer;
 import lime.utils.AssetLibrary as LimeAssetLibrary;
 import lime.utils.Assets as LimeAssets;
@@ -204,7 +205,7 @@ class Assets
 			}
 		}
 
-		var image = LimeAssets.getImage(id, false);
+		var image = __getImage(id, allowHardwareTextures);
 
 		if (image != null)
 		{
@@ -763,7 +764,7 @@ class Assets
 		#else
 		var work = Future.ofWork(function():BitmapData
 		{
-			var image = LimeAssets.getImage(id, false);
+			var image = __getImage(id, allowHardwareTextures);
 
 			if (image != null)
 			{
@@ -1169,6 +1170,15 @@ class Assets
 	}
 
 	// Event Handlers
+	@:noCompletion private static function __getImage(id:String, allowHardwareTextures:Bool):Image
+	{
+		#if sys
+		return Image.decodeAs(allowHardwareTextures && Assets.allowHardwareTextures ? RGBA32 : BGRA32, true, () -> LimeAssets.getImage(id, false));
+		#else
+		return LimeAssets.getImage(id, false);
+		#end
+	}
+
 	@:noCompletion private static function LimeAssets_onChange():Void
 	{
 		#if openfl_pool_events

@@ -6,6 +6,7 @@ Unreleased (MultiSliceCrew fork)
 
 Fixes and additions of OpenFL 9.6 that were rewritten for this fork, and some of its own.
 
+- `BitmapData.fromFile`, `fromBytes` and `Assets.getBitmapData` read a picture straight into the format of the textures instead of converting it after, which takes about half of the time.
 - Shaders send a value to the graphics card only when it changed since the last time that shader drew.
 - Textures that are not used are not bound again, and `gl.TEXTURE_2D` is not turned on for nothing.
 - Fixed programs made with `Context3D` losing their textures when a shader was used right before, which turned videos green.

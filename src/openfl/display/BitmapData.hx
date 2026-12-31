@@ -3312,7 +3312,11 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private inline function __fromBytes(bytes:ByteArray, rawAlpha:ByteArray = null, hardware:Bool = false):Void
 	{
+		#if sys
+		__fromImage(Image.fromBytes(bytes, hardware ? RGBA32 : BGRA32, true), hardware);
+		#else
 		__fromImage(Image.fromBytes(bytes), hardware);
+		#end
 
 		if (rawAlpha != null)
 		{
@@ -3322,7 +3326,11 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private function __fromFile(path:String, hardware:Bool = false):Void
 	{
+		#if sys
+		__fromImage(Image.fromFile(path, hardware ? RGBA32 : BGRA32, true), hardware);
+		#else
 		__fromImage(Image.fromFile(path), hardware);
+		#end
 	}
 
 	@:noCompletion private function __fromImage(image:Image, hardware:Bool = false):Void
